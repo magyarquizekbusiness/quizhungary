@@ -3,12 +3,18 @@ import { getAuthedUser } from '../lib/auth.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
+// Új előfizetések ki/be. 2026. dec. 27. óta átmenetileg szünetel.
+// A meglévő előfizetőket nem érinti. A public/data/catalog.js QH_PREMIUM_ENABLED
+// értékével együtt kell átállítani.
+const PREMIUM_SALES_OPEN = false;
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!PREMIUM_SALES_OPEN) return res.status(503).json({ error: 'Új prémium előfizetés átmenetileg nem indítható.' });
 
   // A felhasználót a hitelesített tokenből vesszük, nem a kérés törzséből.
   const authUser = await getAuthedUser(req);

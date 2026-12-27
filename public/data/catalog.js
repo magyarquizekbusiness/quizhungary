@@ -193,7 +193,8 @@ window.QH_CATALOG = [
 // ⚠️ PRÉMIUM KAPCSOLÓ: false = a prémium tartalom „Hamarosan” jelzéssel látszik,
 // csak az 1. szintek játszhatók (a meglévő prémium/admin fiókok mindent elérnek).
 // true = élesben megvásárolható. Ezt használja a főoldal is.
-window.QH_PREMIUM_ENABLED = true;
+// Átállításkor az api/create-checkout.js PREMIUM_SALES_OPEN értékét is módosítsd!
+window.QH_PREMIUM_ENABLED = false;
 
 // FONTOS: a QH_CATALOG szándékosan csak az ingyenes tartalmat tartalmazza —
 // a napi kvíz, párbaj, ivós kvíz stb. innen húz kérdéseket, oda prémium nem kerülhet.

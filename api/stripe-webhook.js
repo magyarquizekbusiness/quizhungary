@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { fulfilBookOrder } from '../lib/book-fulfil.js';
+import { sendPremiumConfirmation } from '../lib/premium-email.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -51,6 +52,7 @@ export default async function handler(req, res) {
             stripe_customer_id: session.customer,
             subscription_status: 'active'
           }).eq('id', userId);
+          await sendPremiumConfirmation({ stripe, supabase, session, userId, paidAt: new Date(event.created * 1000) });
         }
         break;
       }

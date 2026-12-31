@@ -85,6 +85,7 @@ export default async function handler(req, res) {
 
     // Felhasználók részletes listája
     const users = (profiles || []).map(p => ({
+      id: p.id,
       username: p.username,
       email: emailMap[p.id] || '—',
       is_premium: p.is_premium,

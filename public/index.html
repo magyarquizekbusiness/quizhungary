@@ -774,7 +774,20 @@ footer a{color:var(--red);text-decoration:none;}
   <div class="mbox" style="max-width:480px">
     <button class="mcl" onclick="closePov()">×</button>
     <div class="mtit">Profilom</div>
-    <div class="msub" id="prof-name"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+      <div class="msub" id="prof-name" style="margin:0;overflow-wrap:anywhere;"></div>
+      <button class="btn-o" id="prof-rename-btn" style="padding:0.45rem 0.9rem;font-size:0.85rem;" onclick="toggleRename(true)">✏️ Név módosítása</button>
+    </div>
+    <form id="prof-rename" style="display:none;margin-bottom:1.5rem;padding:1rem;background:var(--bg3);border-radius:4px;" onsubmit="event.preventDefault();saveMyName()">
+      <label class="flbl" for="prof-newname">Új becenév</label>
+      <input class="finp" type="text" id="prof-newname" maxlength="20" autocomplete="off" style="background:var(--bg);margin:0.4rem 0;">
+      <div style="font-size:0.75rem;color:var(--text-dim);margin-bottom:0.75rem;">3–20 karakter: betű, szám, szóköz, _ és -</div>
+      <div class="aerr" id="prof-rename-err" role="alert"></div>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn-p" type="submit" id="prof-rename-save" style="flex:1;padding:0.7rem 1rem;">Mentés</button>
+        <button class="btn-o" type="button" style="padding:0.7rem 1rem;" onclick="toggleRename(false)">Mégse</button>
+      </div>
+    </form>
     <div class="profile-grid" id="prof-stats"></div>
     <div class="best-topic" id="prof-best" style="display:none">
       <div class="best-topic-lbl">Legjobb témakör</div>
@@ -1635,6 +1648,10 @@ async function doReg(){
   if(!u||!e||!p){aErr('Töltsd ki az összes mezőt!');return;}
   if(!/^[\p{L}\p{N} _-]{3,20}$/u.test(u)){aErr('A becenév 3–20 karakter legyen, csak betű, szám, szóköz, _ és - megengedett.');return;}
   if(p.length<6){aErr('A jelszó legalább 6 karakter!');return;}
+  // Illetlen vagy foglalt név kiszűrése. Ha az ellenőrzés nem érhető el, nem akadályozzuk
+  // a regisztrációt: az adatbázis akkor is semleges névre cseréli az illetlent.
+  const{data:nameCheck}=await sb.rpc('check_username',{name:u});
+  if(NAME_ERRORS[nameCheck]){aErr(nameError(nameCheck));return;}
   const ev=await validateRegEmail(e);
   if(!ev.ok){if(ev.suggestion)showEmailSuggestion(ev.suggestion);else aErr(ev.msg);return;}
   e=ev.email;
@@ -1675,6 +1692,7 @@ async function openProfile(){
   document.getElementById('pov').classList.add('show');
   const name=CP?.username||CU.email.split('@')[0];
   document.getElementById('prof-name').textContent=name+' profilja';
+  toggleRename(false);
   const streak=getStreak();
   if(streak>0){
     document.getElementById('prof-streak-wrap').style.display='block';
@@ -1735,6 +1753,49 @@ async function openProfile(){
   }catch(e){console.warn(e);}
 }
 function closePov(){document.getElementById('pov').classList.remove('show');}
+
+// ── BECENÉV MÓDOSÍTÁSA ───────────────────────────────────────────────────────
+// A szabályokat (formátum, illetlen szavak, foglaltság) az adatbázis ellenőrzi:
+// check_username / change_my_username / admin_change_username.
+const NAME_ERRORS={
+  invalid:'A becenév 3–20 karakter legyen, csak betű, szám, szóköz, _ és - megengedett.',
+  offensive:'Ez a név nem megfelelő. Kérjük, válassz illedelmes becenevet!',
+  taken:'Ez a becenév már foglalt, válassz másikat!',
+  unauthorized:'A név módosításához jelentkezz be újra!',
+  forbidden:'Hozzáférés megtagadva.',
+  not_found:'A felhasználó nem található.'
+};
+function nameError(code){return NAME_ERRORS[code]||'Nem sikerült a név ellenőrzése, próbáld újra!';}
+// Visszaadja a mentett nevet, vagy érthető magyar hibát dob.
+async function callRename(fn,args){
+  const{data,error}=await sb.rpc(fn,args);
+  if(error||!data?.username)throw new Error(nameError(data?.error));
+  return data.username;
+}
+function toggleRename(open){
+  document.getElementById('prof-rename').style.display=open?'block':'none';
+  document.getElementById('prof-rename-btn').style.display=open?'none':'';
+  document.getElementById('prof-rename-err').classList.remove('show');
+  if(open){const i=document.getElementById('prof-newname');i.value=CP?.username||'';i.focus();i.select();}
+}
+function applyMyNewName(name){
+  if(CP)CP.username=name;
+  document.getElementById('prof-name').textContent=name+' profilja';
+  navUser();loadLB();
+}
+async function saveMyName(){
+  const err=document.getElementById('prof-rename-err'),btn=document.getElementById('prof-rename-save');
+  const name=document.getElementById('prof-newname').value.trim();
+  err.classList.remove('show');
+  if(name===CP?.username){toggleRename(false);return;}
+  btn.disabled=true;
+  try{
+    applyMyNewName(await callRename('change_my_username',{new_name:name}));
+    toggleRename(false);
+    toast('A neved megváltozott! 🎉','ok');
+  }catch(e){err.textContent=e.message;err.classList.add('show');}
+  finally{btn.disabled=false;}
+}
 
 // ── HALADÁS-TULAJDONOS ───────────────────────────────────────────────────────
 // A haladás (szintek) és a napi sorozat localStorage-ban él. Hogy egy böngészőn
@@ -2982,9 +3043,10 @@ async function openAdmin(){
     ).join('')||'<span style="color:var(--text-dim)">Még nincs adat</span>';
     // Felhasználók tábla
     document.getElementById('adm-user-count').textContent=data.users.length;
-    document.getElementById('adm-users-table').innerHTML=data.users.map(u=>`
+    adminUsers=data.users;
+    document.getElementById('adm-users-table').innerHTML=data.users.map((u,i)=>`
       <tr style="border-top:1px solid var(--border);">
-        <td style="padding:0.6rem;font-weight:500;">${escapeHtml(u.username||'—')}</td>
+        <td style="padding:0.6rem;font-weight:500;" id="adm-name-${i}">${adminNameCell(i)}</td>
         <td style="padding:0.6rem;color:var(--text-muted);font-size:0.78rem;">${escapeHtml(u.email)}</td>
         <td style="padding:0.6rem;">${u.is_premium?'<span style="color:var(--gold)">✨ Igen</span>':'<span style="color:var(--text-dim)">Nem</span>'}</td>
         <td style="padding:0.6rem;">${u.games}</td>
@@ -3000,6 +3062,38 @@ async function openAdmin(){
   }
 }
 function closeAdmin(){document.getElementById('adminov').classList.remove('show');}
+
+// Név átírása az admin táblában. A jogosultságot az admin_change_username ellenőrzi.
+let adminUsers=[];
+function adminNameCell(i){
+  return `${escapeHtml(adminUsers[i].username||'—')} <button type="button" title="Név módosítása" aria-label="Név módosítása" style="background:none;border:none;cursor:pointer;padding:0.2rem 0.3rem;font-size:0.85rem;" onclick="adminEditName(${i})">✏️</button>`;
+}
+function adminCancelName(i){document.getElementById('adm-name-'+i).innerHTML=adminNameCell(i);}
+function adminEditName(i){
+  const cell=document.getElementById('adm-name-'+i);
+  cell.innerHTML=`<form style="display:flex;flex-wrap:wrap;gap:0.35rem;min-width:190px;" onsubmit="event.preventDefault();adminSaveName(${i})">
+    <input class="finp" type="text" maxlength="20" autocomplete="off" aria-label="Új név" style="padding:0.4rem 0.6rem;font-size:0.82rem;">
+    <button class="btn-p" type="submit" style="padding:0.35rem 0.8rem;font-size:0.78rem;">Mentés</button>
+    <button class="btn-o" type="button" style="padding:0.35rem 0.8rem;font-size:0.78rem;" onclick="adminCancelName(${i})">Mégse</button>
+    <div class="aerr" role="alert" style="width:100%;margin:0;padding:0.4rem 0.6rem;font-size:0.78rem;font-weight:400;"></div>
+  </form>`;
+  const inp=cell.querySelector('input');
+  inp.value=adminUsers[i].username||'';inp.focus();inp.select();
+}
+async function adminSaveName(i){
+  const u=adminUsers[i],cell=document.getElementById('adm-name-'+i);
+  const err=cell.querySelector('.aerr'),btn=cell.querySelector('.btn-p');
+  const name=cell.querySelector('input').value.trim();
+  err.classList.remove('show');
+  if(name===u.username){adminCancelName(i);return;}
+  btn.disabled=true;
+  try{
+    u.username=await callRename('admin_change_username',{target_id:u.id,new_name:name});
+    adminCancelName(i);
+    if(u.id===CU.id)applyMyNewName(u.username);else loadLB();
+    toast('Név módosítva: '+u.username,'ok');
+  }catch(e){err.textContent=e.message;err.classList.add('show');btn.disabled=false;}
+}
 
 
 // ── INFO / LEGAL OLDALAK ──────────────────────────────────────────────────────

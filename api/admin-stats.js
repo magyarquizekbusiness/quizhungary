@@ -60,6 +60,20 @@ export default async function handler(req, res) {
       if (page.length < PAGE) break;
     }
 
+    // Közösségi kvízek aktivitási pontjai (a ranglistába is beleszámítanak)
+    const rewards = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data: page, error: rwErr } = await supabase
+        .from('quiz_rewards')
+        .select('user_id, points')
+        .order('created_at', { ascending: true })
+        .order('user_id').order('quiz_id').order('kind')
+        .range(from, from + PAGE - 1);
+      if (rwErr) throw rwErr;
+      rewards.push(...page);
+      if (page.length < PAGE) break;
+    }
+
     // Statisztikák számítása
     const totalUsers = profiles?.length || 0;
     const premiumUsers = profiles?.filter(p => p.is_premium).length || 0;
@@ -77,6 +91,8 @@ export default async function handler(req, res) {
       userGames[s.user_id] = (userGames[s.user_id] || 0) + 1;
       userPoints[s.user_id] = (userPoints[s.user_id] || 0) + (s.points || 0);
     });
+
+    rewards.forEach(r => { userPoints[r.user_id] = (userPoints[r.user_id] || 0) + r.points; });
 
     // Téma népszerűség
     const topicCount = {};

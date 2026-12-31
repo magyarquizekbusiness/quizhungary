@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E2GFDCPQKZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E2GFDCPQKZ');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kvíz moderálás – QuizHungary</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/qh.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data/catalog.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><span>QUIZ</span>HUNGARY</a>
+  <div class="nav-links">
+    <a href="/" class="hmob">Főoldal</a>
+    <a href="kategoriak">Kategóriák</a>
+    <a href="kozossegi">Közösségi kvízek</a>
+    <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
+    <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
+      <div class="nav-avatar" id="nava">?</div>
+      <span class="nav-uname hmob" id="navu"></span>
+    </div>
+  </div>
+</nav>
+
+<div class="sw"><div class="ed" style="max-width:860px">
+  <div class="slbl">🔐 Admin</div>
+  <h1 class="stit">Kvíz moderálás</h1>
+  <div id="denied" class="uq-empty" style="display:none">Hozzáférés megtagadva.</div>
+  <div id="adm" style="display:none">
+    <h2 class="stit" style="font-size:1.7rem;margin-top:1.5rem">Fellebbezések (<span id="an">0</span>)</h2><div id="ap"></div>
+    <h2 class="stit" style="font-size:1.7rem;margin-top:2.5rem">Jelentések (<span id="rn">0</span>)</h2><div id="rp"></div>
+  </div>
+</div></div>
+
+<footer>
+  <span class="flogo"><span>QUIZ</span>HUNGARY</span>
+  <p><a href="kozossegi">Közösségi kvízek</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+</footer>
+
+<div class="toast" id="tst" role="status"></div>
+
+<script src="js/qh.js"></script>
+<script src="js/community.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let quizzes={};
+
+function quizHtml(q,urls){
+  return `${q.cover?`<img class="q-img" style="margin:1rem 0" src="${QH.esc(urls[q.cover]||'')}" alt="Borítókép">`:''}
+    <p class="uq-desc" style="margin-bottom:0.8rem">${QH.esc(q.description)}</p>
+    ${q.questions.map((x,i)=>`<div style="border-top:1px solid var(--border);padding:0.9rem 0;overflow-wrap:anywhere"><strong>${i+1}. ${QH.esc(x.q)}</strong>
+      ${x.img?`<img class="q-img" style="margin:0.7rem 0;max-height:220px" src="${QH.esc(urls[x.img]||'')}" alt="${i+1}. kérdés képe">`:''}
+      <ul style="margin:0.4rem 0 0 1.2rem">${x.o.map((o,j)=>`<li style="color:${j===x.a?'var(--green)':'var(--text-muted)'}">${QH.esc(o)}${j===x.a?' ✓':''}</li>`).join('')}</ul></div>`).join('')}`;
+}
+function decideHtml(q,approve){
+  return `<label class="flbl" for="n-${q.id}">Üzenet a készítőnek (nem kötelező)</label><textarea class="finp" id="n-${q.id}" maxlength="1000" style="min-height:60px"></textarea>
+    <div class="my-acts">${approve?`<button class="btn-p sm" data-dec="1" data-id="${q.id}">✓ Elfogadom, legyen publikus</button>`:''}<button class="btn-o sm" data-dec="0" data-id="${q.id}">${approve?'✗ Elutasítom':'Kvíz levétele az oldalról'}</button></div>`;
+}
+
+async function load(){
+  const[a,r]=await Promise.all([
+    QH.sb.from('user_quizzes').select('*,quiz_reviews(id,kind,message,issues,appeal_text),'+QC.AUTHOR).eq('status','appealed').order('updated_at').limit(50),
+    QH.sb.from('quiz_reports').select('id,reason,created_at,comment_id,quiz:user_quizzes(id,title,status,updated_at),comment:quiz_comments(id,body,author:profiles!quiz_comments_user_id_fkey(username)),reporter:profiles!quiz_reports_reporter_id_fkey(username)').eq('resolved',false).order('id').limit(100)]);
+  if(a.error||r.error){QH.toast('Nem sikerült betölteni az adatokat.','err');return;}
+  quizzes={};a.data.forEach(q=>quizzes[q.id]=q);
+  r.data.forEach(x=>{if(!quizzes[x.quiz.id])quizzes[x.quiz.id]=x.quiz;});
+  const urls=await QC.signedUrls(a.data.flatMap(q=>[q.cover,...q.questions.map(x=>x.img)]));
+  $('an').textContent=a.data.length;$('rn').textContent=r.data.length;
+  $('ap').innerHTML=a.data.map(q=>{
+    const rev=q.quiz_reviews.sort((x,y)=>y.id-x.id)[0];
+    return `<div class="my-quiz"><h3>${QH.esc(q.title)}</h3><div class="uq-by">Készítette: ${QC.authorName(q.author)}</div>
+      <div class="rev-box bad"><div class="rev-who">${rev?.kind==='error'?'⚠️ Technikai hiba':'🤖 Az AI indoklása'}</div>${QH.esc(rev?.message)}${QC.issuesHtml(rev?.issues)}</div>
+      <div class="rev-box"><div class="rev-who">⚖️ A készítő fellebbezése</div>${QH.esc(rev?.appeal_text||'(nem írt indoklást)')}</div>
+      ${quizHtml(q,urls)}${decideHtml(q,true)}</div>`;}).join('')||'<div class="uq-empty">Nincs elbírálásra váró fellebbezés.</div>';
+  $('rp').innerHTML=r.data.map(x=>`<div class="my-quiz"><div class="my-top"><h3>${x.comment?'💬 Hozzászólás':'🧩 Kvíz'}: ${QH.esc(x.quiz.title)}</h3><a class="lnk" href="kozossegi-kviz?id=${x.quiz.id}" target="_blank">Megnyitás</a></div>
+      ${x.comment?`<div class="rev-box bad"><div class="rev-who">${QH.esc(x.comment.author?.username)} írta</div>${QH.esc(x.comment.body)}</div>`:''}
+      <div class="rev-box"><div class="rev-who">${QH.esc(x.reporter?.username)} jelentette · ${QC.ago(x.created_at)}</div>${QH.esc(x.reason||'(nincs indoklás)')}</div>
+      ${!x.comment&&x.quiz.status==='published'?decideHtml(x.quiz,false):''}
+      <div class="my-acts">${x.comment?`<button class="btn-p sm" data-delc="${Number(x.comment.id)}">Hozzászólás törlése</button>`:''}<button class="btn-o sm" data-res="${Number(x.id)}">Rendben van, lezárom</button></div></div>`).join('')||'<div class="uq-empty">Nincs nyitott jelentés.</div>';
+}
+
+$('adm').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  try{
+    if(d.dec!==undefined){
+      const approve=d.dec==='1',q=quizzes[d.id];
+      if(!confirm(approve?'Elfogadod és publikálod ezt a kvízt?':'Biztosan elutasítod / leveszed ezt a kvízt?'))return;
+      b.disabled=true;
+      await QC.review('decide',d.id,{approve,version:q.updated_at,note:b.closest('.my-quiz').querySelector('textarea').value});
+      const rep=b.closest('.my-quiz').querySelector('[data-res]');
+      if(rep)await QC.rpc('resolve_quiz_report',{p_id:+rep.dataset.res});
+      QH.toast(approve?'A kvíz publikus lett.':'A kvíz elutasítva.','ok');
+    }else if(d.delc){
+      if(!confirm('Törlöd ezt a hozzászólást?'))return;
+      b.disabled=true;await QC.rpc('delete_quiz_comment',{p_id:+d.delc});QH.toast('Hozzászólás törölve.','ok');
+    }else if(d.res){b.disabled=true;await QC.rpc('resolve_quiz_report',{p_id:+d.res});}
+    else return;
+    load();
+  }catch(err){QH.toast(err.message,'err');b.disabled=false;}
+};
+
+(async()=>{
+  await QH.init();
+  const{data}=QH.user?await QH.sb.rpc('get_my_profile').maybeSingle():{};
+  if(!data?.is_admin){$('denied').style.display='';return;}
+  $('adm').style.display='';load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E2GFDCPQKZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E2GFDCPQKZ');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kvízkészítő – Készíts saját kvízt | QuizHungary</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/qh.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data/catalog.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><span>QUIZ</span>HUNGARY</a>
+  <div class="nav-links">
+    <a href="/" class="hmob">Főoldal</a>
+    <a href="kategoriak">Kategóriák</a>
+    <a href="kozossegi">Közösségi kvízek</a>
+    <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
+    <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
+      <div class="nav-avatar" id="nava">?</div>
+      <span class="nav-uname hmob" id="navu"></span>
+    </div>
+  </div>
+</nav>
+
+<div class="sw"><div class="ed">
+  <div class="crumb"><a href="kozossegi">Közösségi kvízek</a><span>›</span><a href="kozossegi#sajat">Saját kvízeim</a></div>
+  <h1 class="stit">Kvízkészítő</h1>
+
+  <div id="gate" class="uq-empty" style="display:none">Kvízt készíteni ingyenes fiókkal lehet.<br><a class="btn-p" href="/#register">Regisztráció</a> <a class="btn-o" href="/#login">Bejelentkezés</a></div>
+  <div id="msg" class="uq-empty" style="display:none"></div>
+
+  <div id="wait" class="rev-wait" style="display:none" role="status"><div class="spin"></div><div class="stit" style="font-size:1.8rem">Az AI átnézi a kvízedet…</div><p style="color:var(--text-muted)">Ez általában fél percen belül kész. Kérjük, ne zárd be az oldalt!</p></div>
+  <div id="result" style="display:none"></div>
+
+  <form id="editor" style="display:none" novalidate>
+    <p class="ssub">Adj meg legalább 3 kérdést, és jelöld be a helyes választ. Beküldés után az AI átnézi a kvízt, és ha minden rendben, azonnal publikus lesz.</p>
+    <div id="last-review"></div>
+    <div class="ed-card" id="card-0">
+      <label class="flbl" for="title" style="margin-top:0">A kvíz neve</label>
+      <input class="finp" id="title" maxlength="80" placeholder="Pl. Mennyire ismered a Balatont?">
+      <label class="flbl" for="desc">Leírás (nem kötelező)</label>
+      <textarea class="finp" id="desc" maxlength="500" placeholder="Miről szól a kvíz?"></textarea>
+      <span class="flbl">Készítette</span><div id="by"></div>
+      <span class="flbl">Borítókép (nem kötelező)</span>
+      <div class="ed-img" id="img-c" style="margin-top:0"></div>
+      <div class="ed-err" id="err-0"></div>
+    </div>
+    <div id="qs"></div>
+    <button type="button" class="btn-o" id="add" style="width:100%;justify-content:center;margin-bottom:1.5rem">＋ Új kérdés</button>
+    <label class="ed-check"><input type="checkbox" id="rights"><span>A kvízt én készítettem, a képeket jogom van használni, és elfogadom a <a href="feltetelek" target="_blank" style="color:var(--red)">felhasználási feltételeket</a>. Tudomásul veszem, hogy a kvíz tartalmát az OpenAI rendszere ellenőrzi.</span></label>
+    <div class="ed-bar">
+      <button type="submit" class="btn-create" id="send">Beküldés ellenőrzésre</button>
+      <button type="button" class="btn-o" id="save">Piszkozat mentése</button>
+      <span id="bar-msg" style="font-size:0.88rem;color:var(--text-muted)" role="status"></span>
+    </div>
+  </form>
+</div></div>
+<input type="file" id="file" accept="image/*" style="display:none">
+
+<footer>
+  <span class="flogo"><span>QUIZ</span>HUNGARY</span>
+  <p><a href="kozossegi">Közösségi kvízek</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+</footer>
+
+<div class="toast" id="tst" role="status"></div>
+
+<script src="js/qh.js"></script>
+<script src="js/community.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const blankQ=()=>({q:'',img:null,o:['','',''],a:0});
+let quizId=QH.qs('id'),quiz={title:'',description:'',cover:null,questions:[blankQ(),blankQ(),blankQ()]};
+let urls={},dirty=false,busy=false,imgTarget=null;
+
+function setDirty(){dirty=true;$('bar-msg').textContent='Nem mentett módosítások';}
+window.addEventListener('beforeunload',e=>{if(dirty)e.preventDefault();});
+
+function imgHtml(path,target){
+  return path?`${urls[path]?`<img src="${QH.esc(urls[path])}" alt="Feltöltött kép">`:'<span>🖼️ Kép feltöltve</span>'}<button type="button" class="btn-o sm" data-img="${target}">Csere</button><button type="button" class="btn-o sm" data-noimg="${target}">Kép törlése</button>`
+    :`<button type="button" class="btn-o sm" data-img="${target}">🖼️ Kép hozzáadása</button>`;
+}
+function renderImgs(){
+  $('img-c').innerHTML=imgHtml(quiz.cover,'c');
+  quiz.questions.forEach((q,i)=>{$('img-'+i).innerHTML=imgHtml(q.img,i);});
+}
+function render(){
+  $('qs').innerHTML=quiz.questions.map((q,i)=>`<div class="ed-card" id="card-${i+1}">
+    <div class="ed-qh"><strong>${i+1}. kérdés</strong><span>
+      <button type="button" class="ed-ic" data-up="${i}" aria-label="Kérdés feljebb" ${i?'':'disabled'}>↑</button>
+      <button type="button" class="ed-ic" data-down="${i}" aria-label="Kérdés lejjebb" ${i<quiz.questions.length-1?'':'disabled'}>↓</button>
+      <button type="button" class="ed-ic" data-delq="${i}" aria-label="Kérdés törlése" ${quiz.questions.length>1?'':'disabled'}>🗑</button></span></div>
+    <label class="flbl" for="q-${i}">Kérdés</label>
+    <textarea class="finp" id="q-${i}" data-q="${i}" maxlength="300" style="min-height:60px">${QH.esc(q.q)}</textarea>
+    <div class="ed-img" id="img-${i}"></div>
+    <span class="flbl">Válaszok (jelöld be a helyeset)</span>
+    ${q.o.map((o,j)=>`<div class="ed-opt">
+      <input type="radio" name="a-${i}" data-a="${i}" value="${j}" ${q.a===j?'checked':''} aria-label="${j+1}. válasz a helyes">
+      <input class="finp" data-o="${i}" data-j="${j}" maxlength="120" value="${QH.esc(o)}" placeholder="${j+1}. válasz" aria-label="${i+1}. kérdés, ${j+1}. válasz">
+      ${q.o.length>2?`<button type="button" class="ed-ic" data-delo="${i}" data-j="${j}" aria-label="Válasz törlése">×</button>`:''}</div>`).join('')}
+    ${q.o.length<4?`<button type="button" class="lnk" data-addo="${i}">＋ Válasz hozzáadása</button>`:''}
+    <div class="ed-err" id="err-${i+1}"></div></div>`).join('');
+  $('add').style.display=quiz.questions.length<20?'':'none';
+  renderImgs();
+}
+
+const ed=$('editor');
+ed.addEventListener('input',e=>{
+  const d=e.target.dataset;
+  if(e.target.id==='title')quiz.title=e.target.value;
+  else if(e.target.id==='desc')quiz.description=e.target.value;
+  else if(d.q!==undefined)quiz.questions[d.q].q=e.target.value;
+  else if(d.o!==undefined)quiz.questions[d.o].o[d.j]=e.target.value;
+  else if(d.a!==undefined)quiz.questions[d.a].a=Number(e.target.value);
+  else return;
+  setDirty();
+});
+ed.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  const d=b.dataset,Q=quiz.questions;
+  if(d.img!==undefined){imgTarget=d.img;$('file').value='';$('file').click();return;}
+  if(d.noimg!==undefined){d.noimg==='c'?quiz.cover=null:Q[d.noimg].img=null;setDirty();renderImgs();return;}
+  if(d.up!==undefined){const i=+d.up;[Q[i-1],Q[i]]=[Q[i],Q[i-1]];}
+  else if(d.down!==undefined){const i=+d.down;[Q[i+1],Q[i]]=[Q[i],Q[i+1]];}
+  else if(d.delq!==undefined){const q=Q[d.delq];if((q.q||q.img||q.o.some(Boolean))&&!confirm('Törlöd ezt a kérdést?'))return;Q.splice(d.delq,1);}
+  else if(d.addo!==undefined)Q[d.addo].o.push('');
+  else if(d.delo!==undefined){const q=Q[d.delo],j=+d.j;q.o.splice(j,1);if(q.a===j)q.a=0;else if(q.a>j)q.a--;}
+  else return;
+  setDirty();render();
+});
+$('add').onclick=()=>{quiz.questions.push(blankQ());setDirty();render();$('q-'+(quiz.questions.length-1)).focus();};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  // A kérdést magát jegyezzük meg, nem a sorszámát, mert feltöltés közben átrendezhető.
+  const target=imgTarget==='c'?null:quiz.questions[imgTarget];
+  setBusy(true,'Kép feltöltése…');
+  try{
+    const{path,url}=await QC.uploadImage(f);
+    urls[path]=url;target?target.img=path:quiz.cover=path;
+    setBusy(false);setDirty();renderImgs();
+  }catch(err){setBusy(false);QH.toast(err.message,'err');}
+};
+
+function setBusy(on,text){busy=on;$('send').disabled=$('save').disabled=on;$('bar-msg').textContent=text||'';}
+
+function showIssues(issues){
+  document.querySelectorAll('.ed-card').forEach(c=>c.classList.remove('bad'));
+  document.querySelectorAll('.ed-err').forEach(c=>c.textContent='');
+  issues.forEach(i=>{
+    const c=$('card-'+i.question)||$('card-0'),t=$('err-'+i.question)||$('err-0');
+    c.classList.add('bad');t.textContent+=(t.textContent?' ':'')+i.problem;
+  });
+  const first=document.querySelector('.ed-card.bad');if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+}
+// Ugyanazok a formai szabályok, mint a szerveren (quiz-review/logic.ts).
+function check(){
+  const out=[],add=(question,problem)=>out.push({question,problem});
+  if(quiz.title.trim().length<3)add(0,'A kvíz neve legalább 3 karakter legyen.');
+  if(quiz.questions.length<3)add(0,'Legalább 3 kérdés kell.');
+  quiz.questions.forEach((q,i)=>{
+    const o=q.o.map(x=>x.trim().toLowerCase());
+    if(q.q.trim().length<3)add(i+1,'Írd be a kérdést!');
+    if(o.some(x=>!x))add(i+1,'Töltsd ki az összes választ, vagy töröld a feleslegeset!');
+    else if(new Set(o).size<o.length)add(i+1,'Két válasz megegyezik.');
+  });
+  return out;
+}
+
+async function save(){
+  const r=await QC.rpc('save_quiz',{p_id:quizId||null,p_title:quiz.title.trim()||'Névtelen kvíz',p_description:quiz.description,p_cover:quiz.cover,p_questions:quiz.questions});
+  dirty=false;
+  if(!quizId){quizId=r.id;history.replaceState(null,'','kvizkeszito?id='+quizId);}
+}
+$('save').onclick=async()=>{
+  setBusy(true,'Mentés…');
+  try{await save();setBusy(false,'✓ Piszkozat mentve');}
+  catch(err){setBusy(false);QH.toast(err.message,'err');}
+};
+ed.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const issues=check();showIssues(issues);
+  if(issues.length){QH.toast('Néhány dolog még hiányzik.','err');return;}
+  if(!$('rights').checked){QH.toast('A beküldéshez fogadd el a feltételeket!','err');$('rights').focus();return;}
+  setBusy(true,'Mentés…');
+  try{
+    await save();
+    ed.style.display='none';$('wait').style.display='';scrollTo(0,0);
+    showResult(await QC.review('submit',quizId));
+  }catch(err){
+    $('wait').style.display='none';ed.style.display='';
+    if(err.issues)showIssues(err.issues);
+    QH.toast(err.message,'err');
+  }
+  setBusy(false);
+});
+
+function showResult(r){
+  $('wait').style.display='none';
+  const ok=r.status==='published';
+  $('result').innerHTML=`<div class="ed-card" style="text-align:center;padding:2.5rem 1.5rem">
+    <div style="font-size:3rem">${ok?'🎉':r.kind==='error'?'⚠️':'✋'}</div>
+    <h2 class="stit" style="font-size:2rem">${ok?'A kvízed publikus!':r.kind==='error'?'Az ellenőrzés nem sikerült':'Az AI nem fogadta el a kvízt'}</h2>
+    <p style="color:var(--text-muted)">${QH.esc(r.message)}</p>
+    <div style="text-align:left;max-width:520px;margin:0 auto">${QC.issuesHtml(r.issues)}</div>
+    <div class="ra">${ok?`<a class="btn-p" href="kozossegi-kviz?id=${quizId}">Megnézem</a><a class="btn-o" href="kvizkeszito">Új kvíz készítése</a>`
+      :`<button class="btn-p" id="fix">Kijavítom</button><a class="btn-o" href="kozossegi#sajat">⚖️ Fellebbezés</a>`}</div>
+    ${ok?'':'<p style="font-size:0.85rem;color:var(--text-muted);margin-top:1.2rem">Ha szerinted tévedés történt, fellebbezz a „Saját kvízeim” oldalon, és egy ember nézi át.</p>'}</div>`;
+  $('result').style.display='';
+  const f=$('fix');if(f)f.onclick=()=>{$('result').style.display='none';ed.style.display='';showIssues(r.issues||[]);};
+}
+
+(async()=>{
+  await QH.init();
+  if(!QH.user){$('gate').style.display='';return;}
+  const{data:me}=await QH.sb.from('profiles').select('username').eq('id',QH.user.id).maybeSingle();
+  $('by').textContent=me?.username||'Te';
+  if(quizId){
+    const{data}=await QH.sb.from('user_quizzes').select('*,quiz_reviews(id,message,issues)').eq('id',quizId).eq('author_id',QH.user.id).maybeSingle();
+    if(!data||!['draft','rejected'].includes(data.status)){
+      $('msg').innerHTML=`${data?'Ez a kvíz most nem szerkeszthető.':'Ez a kvíz nem található.'}<br><a class="btn-p" href="kozossegi#sajat">Saját kvízeim</a>`;
+      $('msg').style.display='';return;
+    }
+    quiz={title:data.title,description:data.description,cover:data.cover,questions:data.questions.length?data.questions:[blankQ()]};
+    const rev=data.quiz_reviews.sort((a,b)=>b.id-a.id)[0];
+    if(data.status==='rejected'&&rev)$('last-review').innerHTML=`<div class="rev-box bad" style="margin:0 0 1.2rem">${QH.esc(rev.message)}${QC.issuesHtml(rev.issues)}</div>`;
+    urls=await QC.signedUrls([quiz.cover,...quiz.questions.map(q=>q.img)]);
+  }
+  $('title').value=quiz.title;$('desc').value=quiz.description;
+  render();ed.style.display='';
+})();
+</script>
+</body>
+</html>

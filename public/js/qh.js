@@ -44,9 +44,19 @@
         }
       }catch(e){console.warn('QH auth:',e.message);}
     }
+    addCommunityLink();
     renderNav();
     buildMobileNav();
     return {user,profile};
+  }
+
+  // A közösségi kvízek linkje minden aloldal menüjébe (innen kerül a mobilmenübe is).
+  function addCommunityLink(){
+    const links=document.querySelector('.nav-links');
+    if(!links||links.querySelector('a[href="kozossegi"]'))return;
+    const a=document.createElement('a');a.href='kozossegi';a.textContent='Közösségi kvízek';
+    const kat=links.querySelector(':scope > a[href="kategoriak"]');
+    kat?kat.after(a):links.prepend(a);
   }
 
   // ── Mobil navigáció (hamburger + becsúszó drawer) ──────────────────────────

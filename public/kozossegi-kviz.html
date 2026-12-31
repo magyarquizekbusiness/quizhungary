@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E2GFDCPQKZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E2GFDCPQKZ');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Közösségi kvíz – QuizHungary</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/qh.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data/catalog.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><span>QUIZ</span>HUNGARY</a>
+  <div class="nav-links">
+    <a href="/" class="hmob">Főoldal</a>
+    <a href="kategoriak">Kategóriák</a>
+    <a href="kozossegi">Közösségi kvízek</a>
+    <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
+    <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
+      <div class="nav-avatar" id="nava">?</div>
+      <span class="nav-uname hmob" id="navu"></span>
+    </div>
+  </div>
+</nav>
+
+<div class="sw">
+  <div class="crumb" style="max-width:720px;margin:0 auto 1.2rem"><a href="kozossegi">Közösségi kvízek</a><span>›</span><span id="crumb" style="color:var(--text-muted)"></span></div>
+  <div id="missing" class="uq-empty" style="display:none">Ez a kvíz nem található vagy már nem publikus.<br><a class="btn-p" href="kozossegi">Közösségi kvízek</a></div>
+  <div id="page" style="display:none">
+    <div class="uq-hero" id="intro">
+      <div class="uq-cover" id="cover" style="display:none"></div>
+      <div class="in">
+        <h1 class="stit" id="title" style="overflow-wrap:anywhere"></h1>
+        <div class="uq-by" id="by"></div>
+        <p class="uq-desc" id="desc"></p>
+        <button class="btn-create" id="start">Játék indítása →</button>
+      </div>
+    </div>
+    <div class="quiz-box" id="game" style="display:none;margin-bottom:1.5rem">
+      <div id="play">
+        <div class="timer-wrap" id="tw"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem"><div class="qn" id="qn"></div><div class="timer-num" id="tn"></div></div>
+          <div class="timer-bar-bg"><div class="timer-bar-fill" id="tb"></div></div></div>
+        <div class="qq" id="qt" style="overflow-wrap:anywhere"></div>
+        <img class="q-img" id="qi" alt="A kérdéshez tartozó kép" style="display:none">
+        <div class="qos" id="qo"></div>
+        <div class="qfb" id="fb" role="status"></div>
+        <button class="btn-p qnxt" id="nxt"></button>
+      </div>
+      <div class="qr" id="res"><div class="rs" id="rs"></div><div class="rm" id="rm"></div><div class="rpts" id="rp" style="margin-top:0.6rem"></div>
+        <div class="ra"><button class="btn-p" id="again">Újra játszom</button><a class="btn-o" href="kozossegi">További kvízek</a></div></div>
+    </div>
+    <div class="uq-act" style="max-width:720px;margin:0 auto">
+      <button class="btn-o sm like" id="like" aria-pressed="false">🤍 <span>0</span></button>
+      <button class="btn-o sm" id="share">🔗 Megosztás</button>
+      <button class="lnk" id="report" style="margin-left:auto">Jelentés</button>
+    </div>
+    <div class="cm-box">
+      <h2 class="stit" style="font-size:1.7rem">Hozzászólások (<span id="cc">0</span>)</h2>
+      <form id="cf" style="display:none;margin-bottom:1.2rem">
+        <textarea class="finp" id="ct" maxlength="500" aria-label="Hozzászólás" placeholder="Hogy tetszett a kvíz?"></textarea>
+        <button class="btn-p sm" style="margin-top:0.6rem">Küldés</button>
+      </form>
+      <p id="cl" style="display:none;color:var(--text-muted);margin-bottom:1rem"><a href="/#login" style="color:var(--red)">Jelentkezz be</a>, hogy kedvelhesd és kommentelhesd a kvízt!</p>
+      <div id="cs"></div>
+      <button class="btn-o sm" id="cm" style="display:none">Régebbi hozzászólások</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span class="flogo"><span>QUIZ</span>HUNGARY</span>
+  <p><a href="kozossegi">Közösségi kvízek</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+</footer>
+
+<div class="toast" id="tst" role="status"></div>
+
+<script src="js/qh.js"></script>
+<script src="js/community.js"></script>
+<script>
+const $=id=>document.getElementById(id),SECS=20,CP=20;
+const id=QH.qs('id');
+let quiz=null,liked=false,me=null,QL=[],qi=0,score=0,timer=null,oldest=null;
+
+// ── Játék ──
+function shuffle(q){
+  const idx=q.o.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+  return {q:q.q,img:q.img,o:idx.map(i=>q.o[i]),a:idx.indexOf(q.a)};
+}
+function start(){
+  QL=quiz.questions.map(shuffle);qi=0;score=0;
+  $('intro').style.display='none';$('game').style.display='';$('play').style.display='';$('res').className='qr';
+  loadQ();$('game').scrollIntoView({block:'center'});
+}
+function loadQ(){
+  const q=QL[qi];
+  $('qn').textContent=`${qi+1} / ${QL.length}`;$('qt').textContent=q.q;
+  $('fb').className='qfb';$('nxt').className='btn-p qnxt';
+  const im=$('qi');im.style.display=q.img?'':'none';
+  $('qo').innerHTML=q.o.map((o,i)=>`<button class="qo" data-i="${i}"><span class="ol">${'ABCD'[i]}</span><span style="overflow-wrap:anywhere;min-width:0">${QH.esc(o)}</span></button>`).join('');
+  clearInterval(timer);
+  if(q.img){ // az óra csak a kép megérkezése után indul
+    const begin=()=>{im.onload=im.onerror=null;if(QL[qi]===q)startTimer();};
+    im.onload=begin;im.onerror=()=>{im.style.display='none';begin();};
+    $('tn').textContent=SECS;$('tb').style.transition='none';$('tb').style.width='100%';
+    im.removeAttribute('src');im.src=QC.publicUrl(q.img);
+  }else startTimer();
+}
+function startTimer(){
+  clearInterval(timer);
+  if(document.querySelector('#qo .qo:disabled'))return; // már válaszolt, mire a kép betöltött
+  let s=SECS;const n=$('tn'),b=$('tb'),w=$('tw');
+  w.classList.remove('timer-danger');n.textContent=s;n.style.color='var(--green)';
+  b.style.transition='none';b.style.width='100%';b.offsetWidth;b.style.transition=`width ${SECS}s linear`;b.style.width='0%';
+  timer=setInterval(()=>{n.textContent=--s;if(s<=5){w.classList.add('timer-danger');n.style.color='var(--red)';}if(s<=0)answer(-1);},1000);
+}
+function answer(i){
+  clearInterval(timer);
+  const b=$('tb');b.style.width=getComputedStyle(b).width;b.style.transition='none';
+  const q=QL[qi],btn=document.querySelectorAll('#qo .qo'),fb=$('fb');
+  btn.forEach(x=>x.disabled=true);btn[q.a].classList.add('correct');
+  if(i===q.a){score++;fb.className='qfb good show';fb.textContent='✓ Helyes!';}
+  else{if(i>=0)btn[i].classList.add('wrong');fb.className='qfb bad show';fb.textContent=(i<0?'⏱ Lejárt az idő! Helyes: ':'✗ Helytelen. Helyes: ')+q.o[q.a];}
+  $('nxt').className='btn-p qnxt show';$('nxt').textContent=qi<QL.length-1?'Következő →':'Eredmény →';
+}
+$('qo').onclick=e=>{const b=e.target.closest('.qo');if(b&&!b.disabled)answer(+b.dataset.i);};
+$('nxt').onclick=async()=>{
+  if(++qi<QL.length){loadQ();return;}
+  $('play').style.display='none';$('res').className='qr show';
+  $('rs').textContent=`${score} / ${QL.length}`;
+  const p=score/QL.length;$('rm').textContent=p===1?'Hibátlan! Zseniális!':p>=0.6?'Szép munka!':'Legközelebb jobban megy!';
+  $('rp').textContent='';QH.markStreak();
+  if(!QH.user)return;
+  try{points((await QC.rpc('record_quiz_play',{p_quiz:id,p_score:score})).points,true);}catch(e){}
+};
+$('start').onclick=$('again').onclick=start;
+function points(n,inResult){
+  if(!n)return;
+  if(inResult)$('rp').innerHTML=`<span style="color:var(--gold);font-weight:700">+${Number(n)} pont</span> <span style="color:var(--text-muted)">a ranglistádhoz</span>`;
+  else QH.toast(`+${n} pont a ranglistádhoz! 🎉`,'ok');
+}
+
+// ── Kedvelés, megosztás, jelentés ──
+function renderLike(){const b=$('like');b.classList.toggle('on',liked);b.setAttribute('aria-pressed',liked);b.innerHTML=`${liked?'❤️':'🤍'} <span>${Number(quiz.like_count)}</span> kedvelés`;}
+$('like').onclick=async()=>{
+  if(!QH.user){QH.toast('A kedveléshez jelentkezz be!','err');return;}
+  $('like').disabled=true;
+  try{const r=await QC.rpc('toggle_quiz_like',{p_quiz:id});liked=r.liked;quiz.like_count=r.count;renderLike();points(r.points);}
+  catch(e){QH.toast(e.message,'err');}
+  $('like').disabled=false;
+};
+$('share').onclick=async()=>{
+  const url=location.origin+'/kozossegi-kviz?id='+id;
+  if(navigator.share){try{await navigator.share({title:quiz.title,url});}catch(e){}return;}
+  try{await navigator.clipboard.writeText(url);QH.toast('Link a vágólapon!','ok');}catch(e){prompt('Másold ki a linket:',url);}
+};
+async function report(comment){
+  if(!QH.user){QH.toast('A jelentéshez jelentkezz be!','err');return;}
+  const reason=prompt(comment?'Mi a gond ezzel a hozzászólással?':'Mi a gond ezzel a kvízzel?');
+  if(reason===null)return;
+  try{await QC.rpc('report_quiz',{p_quiz:id,p_comment:comment||null,p_reason:reason.slice(0,300)});QH.toast('Köszönjük, átnézzük!','ok');}
+  catch(e){QH.toast(e.message,'err');}
+}
+$('report').onclick=()=>report();
+
+// ── Hozzászólások ──
+const color=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#e8192c';
+function cmHtml(c){
+  const n=c.author?.username||'?',own=c.user_id===QH.user?.id;
+  return `<div class="cm" id="c-${Number(c.id)}"><div class="cm-av" style="background:${color(c.author?.avatar_color)}">${QH.esc(n.slice(0,2).toUpperCase())}</div>
+    <div class="cm-main"><div class="cm-top"><strong>${QC.authorName(c.author)}</strong><span>${QC.ago(c.created_at)}</span></div>
+    <div class="cm-txt">${QH.esc(c.body)}</div>
+    ${own||me?.is_admin?`<button class="lnk" data-del="${Number(c.id)}">Törlés</button>`:''} ${own||!QH.user?'':`<button class="lnk" data-rep="${Number(c.id)}">Jelentés</button>`}</div></div>`;
+}
+async function loadComments(){
+  let q=QH.sb.from('quiz_comments').select('id,body,created_at,user_id,author:profiles!quiz_comments_user_id_fkey(username,avatar_color,is_owner)').eq('quiz_id',id).order('id',{ascending:false}).limit(CP+1);
+  if(oldest)q=q.lt('id',oldest);
+  const{data,error}=await q;
+  if(error){$('cs').textContent='Nem sikerült betölteni a hozzászólásokat.';return;}
+  const page=data.slice(0,CP);
+  if(page.length)oldest=page[page.length-1].id;
+  $('cs').insertAdjacentHTML('beforeend',page.map(cmHtml).join(''));
+  $('cm').style.display=data.length>CP?'':'none';
+}
+$('cm').onclick=loadComments;
+function setCount(d){quiz.comment_count+=d;$('cc').textContent=quiz.comment_count;}
+$('cf').onsubmit=async e=>{
+  e.preventDefault();
+  const t=$('ct'),b=e.target.querySelector('button');if(!t.value.trim())return;
+  b.disabled=true;
+  try{
+    const c=await QC.rpc('add_quiz_comment',{p_quiz:id,p_body:t.value});
+    $('cs').insertAdjacentHTML('afterbegin',cmHtml({...c,user_id:QH.user.id,author:me}));
+    t.value='';setCount(1);points(c.points);
+  }catch(err){QH.toast(err.message,'err');}
+  b.disabled=false;
+};
+$('cs').onclick=async e=>{
+  const d=e.target.dataset;
+  if(d.rep)return report(+d.rep);
+  if(!d.del||!confirm('Törlöd ezt a hozzászólást?'))return;
+  try{if(await QC.rpc('delete_quiz_comment',{p_id:+d.del})){$('c-'+d.del).remove();setCount(-1);}}
+  catch(err){QH.toast(err.message,'err');}
+};
+
+(async()=>{
+  await QH.init();
+  if(/^[0-9a-f-]{36}$/.test(id||'')){
+    const{data}=await QH.sb.from('user_quizzes').select('id,title,description,cover,questions,question_count,like_count,comment_count,play_count,author_id,'+QC.AUTHOR).eq('id',id).eq('status','published').maybeSingle();
+    quiz=data;
+  }
+  if(!quiz){$('missing').style.display='';return;}
+  document.title=quiz.title+' – QuizHungary';
+  $('crumb').textContent=$('title').textContent=quiz.title;
+  $('by').innerHTML=`Készítette: <strong style="color:var(--text)">${QC.authorName(quiz.author)}</strong> · ${Number(quiz.question_count)} kérdés · ${Number(quiz.play_count)} játékos`;
+  $('desc').textContent=quiz.description;$('desc').style.display=quiz.description?'':'none';
+  if(!quiz.description)$('start').style.marginTop='1.2rem';
+  if(quiz.cover){$('cover').innerHTML=`<img src="${QH.esc(QC.publicUrl(quiz.cover))}" alt="">`;$('cover').style.display='';}
+  $('cc').textContent=quiz.comment_count;
+  if(QH.user){
+    const[p,l]=await Promise.all([QH.sb.rpc('get_my_profile').maybeSingle(),QH.sb.from('quiz_likes').select('quiz_id').eq('quiz_id',id).eq('user_id',QH.user.id).maybeSingle()]);
+    me=p.data;liked=!!l.data;$('cf').style.display='';
+  }else $('cl').style.display='';
+  renderLike();$('page').style.display='';loadComments();
+})();
+</script>
+</body>
+</html>

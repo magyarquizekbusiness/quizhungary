@@ -155,6 +155,19 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,10,0.9
 .hero-actions{display:flex;gap:1rem;margin-top:2.5rem;position:relative;z-index:1;opacity:0;animation:fu 0.6s 0.65s forwards;}
 .btn-p{background:var(--red);color:#fff;border:none;padding:0.85rem 2.2rem;font-family:'Barlow Condensed',sans-serif;font-size:1rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:background 0.2s,transform 0.15s;}
 .btn-p:hover{background:var(--red-dark);transform:translateY(-1px);}
+.btn-create{background:linear-gradient(135deg,#ff4d2e,#e8192c 55%,#b3126b);color:#fff;border:none;padding:0.95rem 2rem;font-family:'Barlow Condensed',sans-serif;font-size:1.1rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border-radius:3px;text-decoration:none;display:inline-block;text-align:center;box-shadow:0 4px 24px rgba(232,25,44,0.45);transition:transform 0.15s,box-shadow 0.2s;}
+.btn-create:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(232,25,44,0.65);}
+.create-banner{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap;background:linear-gradient(120deg,rgba(232,25,44,0.22),rgba(179,18,107,0.14) 60%,var(--bg2));border:1px solid var(--border-red);border-radius:8px;padding:1.8rem 2rem;}
+.create-banner .cb-ic{font-size:3rem;line-height:1;}
+.create-banner .cb-t{flex:1;min-width:240px;}
+.create-banner h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2.2rem;letter-spacing:1.5px;line-height:1.1;}
+.create-banner p{color:var(--text-muted);font-size:0.95rem;margin-top:0.3rem;max-width:480px;}
+.create-banner .cb-b{display:flex;gap:0.8rem;flex-wrap:wrap;}
+@media(max-width:640px){.create-banner{padding:1.4rem;}.create-banner .cb-b{width:100%;}.create-banner .cb-b a{flex:1 1 100%;justify-content:center;}}
+.hero-actions{flex-wrap:wrap;}.hero-actions>*{white-space:nowrap;}
+/* A hosszabb menü táblagépen már nem fér ki: ott is a hamburger menü látszik. */
+@media(max-width:940px){.nav-links{display:none!important;}.nav-burger{display:flex;}}
+.uq-dot{background:var(--red);color:#fff;border-radius:10px;padding:0 0.4rem;font-size:0.72rem;margin-left:0.3rem;}
 .btn-o{background:transparent;color:var(--text);border:1px solid var(--border);padding:0.85rem 2rem;font-family:'Barlow Condensed',sans-serif;font-size:1rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:border-color 0.2s,color 0.2s;text-decoration:none;display:inline-flex;align-items:center;gap:0.5rem;}
 .btn-o:hover{border-color:var(--red);color:var(--red);}
 .hero-stats{display:flex;gap:3rem;margin-top:4rem;position:relative;z-index:1;opacity:0;animation:fu 0.6s 0.8s forwards;border-top:1px solid var(--border);padding-top:2rem;}
@@ -448,6 +461,7 @@ footer a{color:var(--red);text-decoration:none;}
     <a href="iqteszt" class="hmob">IQ teszt</a>
     <a href="ivos" class="hmob">Ivós kvíz</a>
     <a onclick="goTo('napi-kviz')" class="hmob">Napi kvíz</a>
+    <a href="kozossegi" class="hmob">Közösségi<span class="uq-dot" id="nav-quiz-dot" style="display:none"></span></a>
     <a href="konyv" class="hmob">Könyv</a>
     <a onclick="goTo('rangsor')" class="hmob">Rangsor</a>
     <div id="nav-guest"><button class="btn-nav" onclick="openAuth()">Bejelentkezés</button></div>
@@ -489,6 +503,8 @@ footer a{color:var(--red);text-decoration:none;}
     <a class="mnav-link" href="iqteszt">IQ teszt</a>
     <a class="mnav-link" href="ivos">Ivós kvíz</a>
     <a class="mnav-link" data-go="napi-kviz">Napi kvíz</a>
+    <a class="mnav-link" href="kozossegi">Közösségi kvízek</a>
+    <a class="mnav-link" href="kvizkeszito" style="color:var(--red)">＋ Készíts saját kvízt</a>
     <a class="mnav-link" href="konyv">Könyv</a>
     <a class="mnav-link" data-go="rangsor">Rangsor</a>
     <a class="mnav-link" href="https://www.facebook.com/profile.php?id=61566558176381" target="_blank" style="color:var(--red)">Facebook</a>
@@ -507,6 +523,7 @@ footer a{color:var(--red);text-decoration:none;}
       <div class="hero-actions">
         <a href="kategoriak" class="btn-p" style="text-decoration:none;">Kezdd el a kihívást →</a>
         <button class="btn-o" onclick="goTo('napi-kviz')">Napi kvíz</button>
+        <a href="kvizkeszito" class="btn-create">＋ Készíts saját kvízt</a>
       </div>
       <div class="hero-stats">
         <div><span class="sn" id="stat-cat" data-to="10">0</span><span class="sl">Kategória</span></div>
@@ -527,6 +544,21 @@ footer a{color:var(--red);text-decoration:none;}
           <button class="hqc-next" id="hqc-next" onclick="heroNext()">Másik kérdés →</button>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- KÖZÖSSÉGI KVÍZEK -->
+<div class="sw" style="padding-bottom:0;">
+  <div class="create-banner">
+    <div class="cb-ic" aria-hidden="true">✏️</div>
+    <div class="cb-t">
+      <h2>Készíts saját kvízt!</h2>
+      <p>Írj kérdéseket, tegyél hozzá képeket, és játsszák mások is. Kedvelheted és kommentelheted a többiek kvízeit is.</p>
+    </div>
+    <div class="cb-b">
+      <a class="btn-create" href="kvizkeszito">＋ Kvíz készítése</a>
+      <a class="btn-o" href="kozossegi">Közösségi kvízek</a>
     </div>
   </div>
 </div>
@@ -1085,6 +1117,7 @@ footer a{color:var(--red);text-decoration:none;}
     <div class="mtit">🔐 Admin Panel</div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
       <div class="msub" style="margin:0;">QuizHungary statisztikák és felhasználók</div>
+      <a class="btn-p" href="kviz-admin" style="text-decoration:none;padding:0.45rem 0.9rem;font-size:0.85rem;margin-left:auto;">🧩 Kvíz moderálás<span id="adm-quiz-count"></span></a>
       <button onclick="openAdmin()" style="background:var(--bg3);border:1px solid var(--border);color:var(--text-muted);border-radius:3px;padding:0.45rem 0.9rem;font-size:0.82rem;cursor:pointer;font-family:'Barlow',sans-serif;white-space:nowrap;">🔄 Frissítés</button>
     </div>
     <div id="admin-loading" class="tq-loading" style="display:none"><div class="tq-spinner"></div><div class="tq-loading-text">Adatok betöltése...</div></div>
@@ -1369,7 +1402,7 @@ async function init(){
 
   // ELŐSZÖR a session ellenőrzés — hogy a bejelentkezett user azonnal látsszon
   const{data:{session}}=await sb.auth.getSession();
-  if(session?.user){CU=session.user;claimLocalDataFor(CU.id);await loadP();navUser();loadLB();loadPC();renderTopics();checkFriendRequests();loadReferralStats();checkPremiumGift();loadUnreadCount();subscribeInbox();withOneSignal(os=>os.login(CU.id));}
+  if(session?.user){CU=session.user;claimLocalDataFor(CU.id);await loadP();navUser();loadLB();loadPC();renderTopics();checkFriendRequests();loadReferralStats();checkPremiumGift();loadUnreadCount();subscribeInbox();checkQuizNotices();withOneSignal(os=>os.login(CU.id));}
   else{claimLocalDataFor('guest');navGuest();loadLB();loadPC();}
   checkPaymentRedirect();
   captureReferralCode();
@@ -1420,6 +1453,23 @@ async function init(){
     }
     else if(event==='SIGNED_OUT'){CU=null;CP=null;resetLocalPlayData();localStorage.setItem('qh_owner','guest');navGuest();renderStreak();renderTopics();loadLB();unsubscribeInbox();unreadMsgCount=0;pendingReqCount=0;renderNavBadge();withOneSignal(os=>os.logout());}
   });
+}
+
+// Közösségi kvízek értesítései: új döntés a saját kvízről, adminnak nyitott ügyek.
+async function checkQuizNotices(){
+  const{data:n}=await sb.rpc('my_quiz_notices');
+  if(!n)return;
+  const dot=document.getElementById('nav-quiz-dot');
+  dot.textContent=n.decisions;dot.style.display=n.decisions?'':'none';
+  if(n.decisions)toast('Megszületett a döntés a kvízedről! Nézd meg a Közösségi oldalon.','ok');
+  const open=n.appeals+n.reports;
+  document.getElementById('admin-menu-item').textContent='🔐 Admin'+(open?` (${open})`:'');
+  document.getElementById('adm-quiz-count').textContent=open?` (${n.appeals} fellebbezés, ${n.reports} jelentés)`:'';
+}
+// Kedvelésért, kommentért, kitöltésért kapott pontok (a meccspontokon felül).
+async function activityPoints(userId){
+  const{data}=await sb.from('quiz_rewards').select('points').eq('user_id',userId);
+  return (data||[]).reduce((s,r)=>s+r.points,0);
 }
 
 async function loadP(){
@@ -1731,16 +1781,17 @@ async function openProfile(){
   withOneSignal(os=>{const pc=document.getElementById('prof-push');if(pc)pc.checked=!!os.User.PushSubscription.optedIn;});
   try{
     const{data}=await sb.from('scores').select('topic,points').eq('user_id',CU.id);
-    if(data&&data.length){
+    const extra=await activityPoints(CU.id);
+    if(data&&(data.length||extra)){
       const total=data.reduce((s,r)=>s+r.points,0);
       const games=data.length;
       const topicMap={};
       data.forEach(r=>{topicMap[r.topic]=(topicMap[r.topic]||0)+r.points;});
       const best=Object.entries(topicMap).sort((a,b)=>b[1]-a[1])[0];
       document.getElementById('prof-stats').innerHTML=`
-        <div class="stat-card"><span class="stat-card-num">${total}</span><span class="stat-card-lbl">Összes pont</span></div>
+        <div class="stat-card"><span class="stat-card-num">${total+extra}</span><span class="stat-card-lbl">Összes pont</span></div>
         <div class="stat-card"><span class="stat-card-num">${games}</span><span class="stat-card-lbl">Játszott kvíz</span></div>
-        <div class="stat-card"><span class="stat-card-num">${Math.round(total/games)}</span><span class="stat-card-lbl">Átlag pont</span></div>
+        <div class="stat-card"><span class="stat-card-num">${games?Math.round(total/games):0}</span><span class="stat-card-lbl">Átlag pont</span></div>
         <div class="stat-card"><span class="stat-card-num">${streak}🔥</span><span class="stat-card-lbl">Streak</span></div>
       `;
       if(best){
@@ -3277,7 +3328,7 @@ async function viewProfile(id){
   document.getElementById('pv-premium').style.display=p.is_premium?'block':'none';
   // Stats
   const{data:scores}=await sb.from('scores').select('points,topic').eq('user_id',id);
-  const total=(scores||[]).reduce((s,r)=>s+r.points,0);
+  const total=(scores||[]).reduce((s,r)=>s+r.points,0)+await activityPoints(id);
   const games=(scores||[]).length;
   document.getElementById('pv-stats').innerHTML=`
     <div class="stat-card"><span class="stat-card-num">${total.toLocaleString('hu-HU')}</span><span class="stat-card-lbl">Összpont</span></div>

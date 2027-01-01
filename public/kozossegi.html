@@ -129,7 +129,7 @@ function myHtml(q){
   else if(q.status==='appealed')acts=b('reopen','Visszavonás és szerkesztés')+b('delete','Törlés');
   else if(q.status==='reviewing')acts=stuck?b('resubmit','Ellenőrzés újraindítása','btn-p'):'';
   else acts=`<a class="btn-p sm" href="kvizkeszito?id=${q.id}">${q.status==='rejected'?'Javítás':'Folytatás'}</a>`
-    +(q.status==='rejected'&&rev&&rev.kind!=='admin'?b('appeal','⚖️ Fellebbezés'):'')
+    +(q.status==='rejected'&&rev&&rev.kind!=='admin'?b('appeal','⚖️ Fellebbezés írása'):'')
     +(q.status==='rejected'&&rev?.kind==='error'?b('resubmit','Újrapróbálás'):'')+b('delete','Törlés');
   return `<div class="my-quiz" id="mq-${q.id}">
     <div class="my-top"><h3>${QH.esc(q.title)}</h3>${QC.statusBadge(q.status)}</div>
@@ -141,15 +141,14 @@ list.addEventListener('click',async e=>{
   const btn=e.target.closest('[data-act]');if(!btn)return;
   const id=btn.dataset.id,act=btn.dataset.act;
   if(act==='appeal'){
-    btn.closest('.my-acts').innerHTML=`<form data-appeal="${id}" style="width:100%">
-      <label class="flbl" for="ap-${id}" style="margin-top:0">Miért gondolod, hogy rendben van a kvíz?</label>
-      <textarea class="finp" id="ap-${id}" maxlength="500" placeholder="Írd le röviden (nem kötelező)"></textarea>
-      <div class="my-acts"><button class="btn-p sm">Fellebbezés elküldése</button><button type="button" class="btn-o sm" data-act="cancel">Mégse</button></div></form>`;
+    btn.closest('.my-acts').innerHTML=QC.appealForm(id,true);
     document.getElementById('ap-'+id).focus();return;
   }
   if(act==='cancel'){loadMine();return;}
   if(act==='delete'&&!confirm('Biztosan törlöd ezt a kvízt? A kommentek és kedvelések is elvesznek, és nem lehet visszaállítani.'))return;
-  if(act==='reopen'&&!confirm('Szerkesztéskor a kvíz lekerül az oldalról (a fellebbezés is megszűnik), és újra be kell küldened ellenőrzésre. Folytatod?'))return;
+  if(act==='reopen'&&!confirm(mine.find(q=>q.id===id)?.status==='appealed'
+    ?'Ezzel VISSZAVONOD a fellebbezésedet, és az admin már nem fogja látni. A kvízt szerkesztés után újra be kell küldened. Biztosan visszavonod?'
+    :'Szerkesztéskor a kvíz lekerül az oldalról, és újra be kell küldened ellenőrzésre. Folytatod?'))return;
   btn.disabled=true;
   try{
     if(act==='resubmit'){
@@ -167,11 +166,7 @@ list.addEventListener('click',async e=>{
 list.addEventListener('submit',async e=>{
   const f=e.target.closest('[data-appeal]');if(!f)return;
   e.preventDefault();
-  const b=f.querySelector('.btn-p');b.disabled=true;
-  try{
-    await QC.rpc('appeal_quiz',{p_quiz:f.dataset.appeal,p_text:f.querySelector('textarea').value.trim()});
-    QH.toast('Fellebbezés elküldve! Hamarosan átnézzük.','ok');loadMine();
-  }catch(err){QH.toast(err.message,'err');b.disabled=false;}
+  if(await QC.sendAppeal(f))loadMine();
 });
 
 function show(t){

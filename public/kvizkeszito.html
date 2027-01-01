@@ -220,10 +220,21 @@ function showResult(r){
     <p style="color:var(--text-muted)">${QH.esc(r.message)}</p>
     <div style="text-align:left;max-width:520px;margin:0 auto">${QC.issuesHtml(r.issues)}</div>
     <div class="ra">${ok?`<a class="btn-p" href="kozossegi-kviz?id=${quizId}">Megnézem</a><a class="btn-o" href="kvizkeszito">Új kvíz készítése</a>`
-      :`<button class="btn-p" id="fix">Kijavítom</button><a class="btn-o" href="kozossegi#sajat">⚖️ Fellebbezés</a>`}</div>
-    ${ok?'':'<p style="font-size:0.85rem;color:var(--text-muted);margin-top:1.2rem">Ha szerinted tévedés történt, fellebbezz a „Saját kvízeim” oldalon, és egy ember nézi át.</p>'}</div>`;
+      :`<button class="btn-p" id="fix">Kijavítom</button>`}</div>
+    ${ok?'':`<div style="max-width:520px;margin:1.8rem auto 0;padding-top:1.4rem;border-top:1px solid var(--border)">
+      <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem">Szerinted tévedés történt? Küldj fellebbezést, és egy ember nézi át a kvízedet!</p>${QC.appealForm(quizId)}</div>`}</div>`;
   $('result').style.display='';
   const f=$('fix');if(f)f.onclick=()=>{$('result').style.display='none';ed.style.display='';showIssues(r.issues||[]);};
+  const ap=$('result').querySelector('[data-appeal]');
+  if(ap)ap.onsubmit=async e=>{
+    e.preventDefault();
+    if(!await QC.sendAppeal(ap))return;
+    $('result').innerHTML=`<div class="ed-card" style="text-align:center;padding:2.5rem 1.5rem"><div style="font-size:3rem">⚖️</div>
+      <h2 class="stit" style="font-size:2rem">Fellebbezés elküldve!</h2>
+      <p style="color:var(--text-muted)">Egy ember átnézi a kvízedet, és a döntésről értesítést kapsz az oldalon.</p>
+      <div class="ra"><a class="btn-p" href="kozossegi#sajat">Saját kvízeim</a></div></div>`;
+    scrollTo(0,0);
+  };
 }
 
 (async()=>{

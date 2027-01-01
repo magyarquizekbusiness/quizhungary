@@ -54,6 +54,21 @@
   const AUTHOR='author:profiles!user_quizzes_author_id_fkey(id,username,avatar_color,is_owner)';
   const authorName=a=>esc(a?.username||'Ismeretlen')+(a?.is_owner?' 👑':'');
 
+  // Fellebbezés űrlapja és elküldése (a beküldés eredményénél és a „Saját kvízeim” fülön).
+  function appealForm(id,cancel){
+    return `<form data-appeal="${esc(id)}" style="width:100%;text-align:left">
+      <label class="flbl" for="ap-${esc(id)}" style="margin-top:0">Miért gondolod, hogy rendben van a kvíz?</label>
+      <textarea class="finp" id="ap-${esc(id)}" maxlength="500" placeholder="Írd le röviden (nem kötelező)"></textarea>
+      <div class="my-acts"><button class="btn-p sm">⚖️ Fellebbezés elküldése</button>${cancel?'<button type="button" class="btn-o sm" data-act="cancel">Mégse</button>':''}</div></form>`;
+  }
+  async function sendAppeal(form){
+    const b=form.querySelector('.btn-p');b.disabled=true;
+    try{
+      await rpc('appeal_quiz',{p_quiz:form.dataset.appeal,p_text:form.querySelector('textarea').value.trim()});
+      QH.toast('Fellebbezés elküldve! Hamarosan átnézzük.','ok');return true;
+    }catch(err){QH.toast(err.message,'err');b.disabled=false;return false;}
+  }
+
   function issuesHtml(issues){
     if(!issues?.length)return '';
     return '<ul class="q-issues">'+issues.map(i=>`<li>${i.question>0?`<strong>${Number(i.question)}. kérdés:</strong> `:''}${esc(i.problem)}</li>`).join('')+'</ul>';
@@ -100,5 +115,5 @@
     return new Date(ts).toLocaleDateString('hu-HU');
   }
 
-  window.QC={rpc,review,errText,statusBadge,publicUrl,signedUrls,AUTHOR,authorName,issuesHtml,card,uploadImage,ago};
+  window.QC={rpc,review,errText,statusBadge,publicUrl,signedUrls,AUTHOR,authorName,issuesHtml,card,uploadImage,ago,appealForm,sendAppeal};
 })();

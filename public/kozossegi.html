@@ -114,17 +114,19 @@ function renderCats(c){
 $('chips').onclick=e=>{const b=e.target.closest('[data-cat]');if(b)setCat(b.dataset.cat||null);};
 $('side').onclick=e=>{const b=e.target.closest('[data-follow]');if(b)QC.toggleFollow(b);};
 
-let mine=[];
+// Admin a hivatalos QuizHungary-profil kvízeit is itt kezeli.
+let mine=[],admin=false,offId=null,asOff=QH.qs('hivatalos')==='1';
 async function loadMine(){
   const my=++req;
   list.innerHTML='';
   if(!QH.user){list.innerHTML=loginBox('A saját kvízeidhez jelentkezz be!');return;}
-  const{data,error}=await QH.sb.from('user_quizzes').select('id,title,status,category,question_count,like_count,comment_count,play_count,updated_at,submitted_at,quiz_reviews(id,kind,approved,message,issues,appeal_text,seen)').eq('author_id',QH.user.id).order('updated_at',{ascending:false});
+  const{data,error}=await QH.sb.from('user_quizzes').select('id,title,status,category,question_count,like_count,comment_count,play_count,updated_at,submitted_at,quiz_reviews(id,kind,approved,message,issues,appeal_text,seen)').eq('author_id',asOff?offId:QH.user.id).order('updated_at',{ascending:false});
   if(my!==req)return;
   if(error){list.innerHTML=empty('Nem sikerült betölteni a kvízeidet. Próbáld újra később!');return;}
   mine=data;
-  list.innerHTML=mine.map(myHtml).join('')||empty('Még nem készítettél kvízt.',true);
-  if(mine.some(q=>q.quiz_reviews.some(r=>!r.seen))){
+  list.innerHTML=(admin?`<div class="chips" style="mask-image:none;flex-wrap:wrap;align-items:center" role="group" aria-label="Kinek a kvízei?"><button class="chip ${asOff?'':'on'}" data-as="" aria-pressed="${!asOff}">Saját kvízeim</button><button class="chip ${asOff?'on':''}" data-as="1" aria-pressed="${asOff}">✓ QuizHungary kvízei</button>${asOff?'<a class="btn-create sm" style="margin-left:auto" href="kvizkeszito?hivatalos=1">＋ Új hivatalos kvíz</a>':''}</div>`:'')
+    +(mine.map(myHtml).join('')||empty(asOff?'Még nincs hivatalos kvíz.':'Még nem készítettél kvízt.',!asOff));
+  if(!asOff&&mine.some(q=>q.quiz_reviews.some(r=>!r.seen))){
     QC.rpc('mark_quiz_reviews_seen').catch(()=>{});
   }
 }
@@ -151,6 +153,7 @@ function myHtml(q){
 }
 
 list.addEventListener('click',async e=>{
+  const as=e.target.closest('[data-as]');if(as){asOff=!!as.dataset.as;loadMine();return;}
   const btn=e.target.closest('[data-act]');if(!btn)return;
   const id=btn.dataset.id,act=btn.dataset.act;
   if(act==='appeal'){
@@ -196,7 +199,9 @@ window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let st;search.oninput=()=>{clearTimeout(st);st=setTimeout(()=>feed.reset(),350);};
 
 (async()=>{
-  await QH.init();
+  admin=(await QH.init()).profile?.is_admin===true;
+  if(admin)offId=(await QH.sb.from('profiles').select('id').eq('is_official',true).maybeSingle()).data?.id;
+  if(!admin||!offId)admin=asOff=false;
   const k=QH.qs('kat');kat=QC.CATS[k]?k:null;
   tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'neked';
   renderCats(kat);show(tab);

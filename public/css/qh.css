@@ -321,6 +321,11 @@ textarea.finp{resize:vertical;min-height:80px;}
 .pf h1{font-size:2rem;overflow-wrap:anywhere;line-height:1.1;}
 .pf-stats{display:flex;gap:1.5rem;flex-wrap:wrap;margin:1.1rem 0;font-size:0.9rem;color:var(--text-muted);}
 .pf-stats strong{color:var(--text);font-size:1.1rem;}
+.pf-stats button{background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:rgba(255,255,255,0.25);text-underline-offset:4px;}
+.pf-stats button:hover{color:var(--text);}
+.pf-stats button:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+.fl{margin:auto;width:min(440px,calc(100vw - 2rem));max-height:80vh;overflow-y:auto;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:1.2rem;}
+.fl::backdrop{background:rgba(0,0,0,0.75);}
 .pf-bio{white-space:pre-line;overflow-wrap:anywhere;margin-bottom:1.1rem;}
 /* harang és értesítések */
 .nav-bell{margin-left:1.2rem;flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;font-size:1.15rem;text-decoration:none;line-height:1;}

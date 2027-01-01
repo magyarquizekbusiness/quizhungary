@@ -41,7 +41,7 @@
 </nav>
 
 <div class="sw"><div class="ed">
-  <div class="crumb"><a href="kozossegi">Közösség</a><span>›</span><a href="kozossegi#sajat">Saját kvízeim</a></div>
+  <div class="crumb"><a href="kozossegi">Közösség</a><span>›</span><a href="kozossegi#sajat" data-mine>Saját kvízeim</a></div>
   <h1 class="stit">Kvízkészítő</h1>
 
   <div id="gate" class="uq-empty" style="display:none">Kvízt készíteni ingyenes fiókkal lehet.<br><a class="btn-p" href="/#register">Regisztráció</a> <a class="btn-o" href="/#login">Bejelentkezés</a></div>
@@ -89,7 +89,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const blankQ=()=>({q:'',img:null,o:['','',''],a:0});
-let quizId=QH.qs('id'),quiz={title:'',description:'',category:null,cover:null,questions:[blankQ(),blankQ(),blankQ()]};
+let quizId=QH.qs('id'),official=QH.qs('hivatalos')==='1',quiz={title:'',description:'',category:null,cover:null,questions:[blankQ(),blankQ(),blankQ()]};
 let urls={},dirty=false,busy=false,imgTarget=null;
 
 function setDirty(){dirty=true;$('bar-msg').textContent='Nem mentett módosítások';}
@@ -187,8 +187,12 @@ function check(){
   return out;
 }
 
+// Adminoknak: saját néven vagy a hivatalos QuizHungary-profil nevében. Mentés után már nem váltható.
+document.addEventListener('click',e=>{const a=e.target.closest('[data-mine]');if(a&&official)a.href='kozossegi?hivatalos=1#sajat';});
+function lockAuthor(){const s=$('as');if(s)s.disabled=true;}
 async function save(){
-  const r=await QC.rpc('save_quiz',{p_id:quizId||null,p_title:quiz.title.trim()||'Névtelen kvíz',p_description:quiz.description,p_cover:quiz.cover,p_questions:quiz.questions,p_category:quiz.category});
+  const r=await QC.rpc('save_quiz',{p_id:quizId||null,p_title:quiz.title.trim()||'Névtelen kvíz',p_description:quiz.description,p_cover:quiz.cover,p_questions:quiz.questions,p_category:quiz.category,...(official&&!quizId?{p_official:true}:{})});
+  lockAuthor();
   dirty=false;
   if(!quizId){quizId=r.id;history.replaceState(null,'','kvizkeszito?id='+quizId);}
 }
@@ -238,20 +242,21 @@ function showResult(r){
     $('result').innerHTML=`<div class="ed-card" style="text-align:center;padding:2.5rem 1.5rem"><div style="font-size:3rem">⚖️</div>
       <h2 class="stit" style="font-size:2rem">Fellebbezés elküldve!</h2>
       <p style="color:var(--text-muted)">Egy ember átnézi a kvízedet, és a döntésről értesítést kapsz az oldalon.</p>
-      <div class="ra"><a class="btn-p" href="kozossegi#sajat">Saját kvízeim</a></div></div>`;
+      <div class="ra"><a class="btn-p" href="kozossegi#sajat" data-mine>Saját kvízeim</a></div></div>`;
     scrollTo(0,0);
   };
 }
 
 (async()=>{
-  await QH.init();
+  const admin=(await QH.init()).profile?.is_admin===true;
+  if(!admin)official=false;
   if(!QH.user){$('gate').style.display='';return;}
   const{data:me}=await QH.sb.from('profiles').select('username').eq('id',QH.user.id).maybeSingle();
-  $('by').textContent=me?.username||'Te';
   if(quizId){
-    const{data}=await QH.sb.from('user_quizzes').select('*,quiz_reviews(id,message,issues)').eq('id',quizId).eq('author_id',QH.user.id).maybeSingle();
-    if(!data||!['draft','rejected'].includes(data.status)){
-      $('msg').innerHTML=`${data?'Ez a kvíz most nem szerkeszthető.':'Ez a kvíz nem található.'}<br><a class="btn-p" href="kozossegi#sajat">Saját kvízeim</a>`;
+    const{data}=await QH.sb.from('user_quizzes').select('*,quiz_reviews(id,message,issues),'+QC.AUTHOR).eq('id',quizId).maybeSingle();
+    official=admin&&data?.author?.is_official===true;
+    if(!data||(data.author_id!==QH.user.id&&!official)||!['draft','rejected'].includes(data.status)){
+      $('msg').innerHTML=`${data?'Ez a kvíz most nem szerkeszthető.':'Ez a kvíz nem található.'}<br><a class="btn-p" href="kozossegi#sajat" data-mine>Saját kvízeim</a>`;
       $('msg').style.display='';return;
     }
     quiz={title:data.title,description:data.description,category:data.category,cover:data.cover,questions:data.questions.length?data.questions:[blankQ()]};
@@ -259,6 +264,11 @@ function showResult(r){
     if(data.status==='rejected'&&rev)$('last-review').innerHTML=`<div class="rev-box bad" style="margin:0 0 1.2rem">${QH.esc(rev.message)}${QC.issuesHtml(rev.issues)}</div>`;
     urls=await QC.signedUrls([quiz.cover,...quiz.questions.map(q=>q.img)]);
   }
+  if(admin){
+    $('by').innerHTML=`<select class="finp" id="as" aria-label="Kinek a nevében?"><option value="">${QH.esc(me?.username||'Te')} (saját név)</option><option value="1">QuizHungary ✓ Hivatalos</option></select>`;
+    $('as').value=official?'1':'';$('as').onchange=()=>{official=$('as').value==='1';};
+    if(quizId)lockAuthor();
+  }else $('by').textContent=me?.username||'Te';
   $('cat').insertAdjacentHTML('beforeend',Object.entries(QC.CATS).map(([id,c])=>`<option value="${id}">${c[0]} ${c[1]}</option>`).join(''));
   $('cat').value=quiz.category||'';$('title').value=quiz.title;$('desc').value=quiz.description;
   render();ed.style.display='';

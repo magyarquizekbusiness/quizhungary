@@ -51,45 +51,87 @@
   <p><a href="kozossegi">Közösség</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
 </footer>
 
+<dialog class="fl" id="fl" aria-label="Követők és követettek">
+  <div class="uq-tabs" style="margin-bottom:0.8rem"><button class="uq-tab" data-k="followers">Követők</button><button class="uq-tab" data-k="following">Követettek</button><button class="ed-ic fl-x" aria-label="Bezárás" style="margin-left:auto">×</button></div>
+  <div id="fl-l"></div>
+  <p id="fl-n" style="color:var(--text-muted);font-size:0.85rem;margin-top:0.6rem"></p>
+  <button class="btn-o sm" id="fl-m" style="display:none;margin-top:0.8rem">Továbbiak</button>
+</dialog>
+
 <div class="toast" id="tst" role="status"></div>
 
 <script src="js/qh.js"></script>
 <script src="js/community.js"></script>
 <script>
 const $=id=>document.getElementById(id),id=QH.qs('id');
-let p=null;
+let p=null,admin=false;
 function render(){
-  const own=QH.user?.id===id,n=Number;
+  const own=QH.user?.id===id,off=admin&&p.is_official,n=Number;
   $('pf').innerHTML=`<div class="pf-top"><div class="cm-av" style="background:${/^#[0-9a-f]{6}$/i.test(p.avatar_color||'')?p.avatar_color:'#e8192c'}" aria-hidden="true">${QH.esc(p.username.slice(0,2).toUpperCase())}</div>
       <div style="min-width:0"><h1 class="stit">${QC.authorName(p)}</h1>${p.follows_me&&!own?`<span style="color:var(--text-muted);font-size:0.85rem">${p.i_follow?'👥 Barátok vagytok':'Követ téged'}</span>`:''}</div></div>
-    <div class="pf-stats"><span><strong>${n(p.quizzes)}</strong> kvíz</span><span><strong>${n(p.followers)}</strong> követő</span><span><strong>${n(p.following)}</strong> követett</span><span><strong>${n(p.likes)}</strong> kedvelés</span></div>
-    ${p.bio?`<p class="pf-bio">${QH.esc(p.bio)}</p>`:own?'<p class="pf-bio" style="color:var(--text-muted)">Írj magadról pár szót!</p>':''}
+    <div class="pf-stats"><span><strong>${n(p.quizzes)}</strong> kvíz</span><button data-list="followers"><strong>${n(p.followers)}</strong> követő</button><button data-list="following"><strong>${n(p.following)}</strong> követett</button><span><strong>${n(p.likes)}</strong> kedvelés</span></div>
+    ${p.bio?`<p class="pf-bio">${QH.esc(p.bio)}</p>`:own||off?'<p class="pf-bio" style="color:var(--text-muted)">Írj magadról pár szót!</p>':''}
     <div class="my-acts" style="margin-top:0">${own?'<button class="btn-o sm" id="edit">✏️ Bemutatkozás</button><a class="btn-create sm" href="kvizkeszito">＋ Új kvíz</a>'
       :QC.followBtn(id,p.i_follow,p.i_follow&&p.follows_me)+(p.i_follow?`<button class="btn-o sm" id="bell" aria-pressed="${p.notify}">${p.notify?'🔔 Szólunk az új kvízeiről':'🔕 Elnémítva'}</button>`:'')}
-      <button class="btn-o sm" id="shp">↗️ Profil megosztása</button></div>`;
+      ${off?'<button class="btn-o sm" id="edit">✏️ Bemutatkozás</button><a class="btn-o sm" href="kozossegi?hivatalos=1#sajat">🧩 Kvízek kezelése</a><a class="btn-create sm" href="kvizkeszito?hivatalos=1">＋ Új hivatalos kvíz</a>':''}
+      <button class="btn-o sm" id="shp">↗️ Profil megosztása</button></div>
+    ${own?`<label class="sw-row" style="margin-top:0.8rem;padding-bottom:0"><span>🔒 Privát követőlista<small>Csak te és az adminok látjátok, kit követsz és ki követ téged. Mások listáiban sem jelenik meg a neved.</small></span><input type="checkbox" id="priv" ${p.follows_private?'checked':''}></label>`:''}`;
   const on=(x,f)=>{const b=$(x);if(b)b.onclick=f;};
   on('bell',async()=>{try{p.notify=await QC.rpc('set_follow_notify',{p_user:id,p_notify:!p.notify});render();}catch(e){QH.toast(e.message,'err');}});
   on('edit',()=>{
     const f=document.createElement('form');f.style.marginTop='1rem';
     f.innerHTML='<label class="flbl" for="bio">Bemutatkozás (legfeljebb 200 karakter)</label><textarea class="finp" id="bio" maxlength="200"></textarea><button class="btn-p sm" style="margin-top:0.6rem">Mentés</button>';
     $('edit').remove();$('pf').append(f);$('bio').value=p.bio;$('bio').focus();
-    f.onsubmit=async e=>{e.preventDefault();try{p.bio=(await QC.rpc('save_bio',{p_bio:$('bio').value})).bio;render();QH.toast('Mentve!','ok');}catch(err){QH.toast(err.message,'err');}};
+    f.onsubmit=async e=>{e.preventDefault();try{p.bio=(await QC.rpc('save_bio',{p_bio:$('bio').value,...(off?{p_official:true}:{})})).bio;render();QH.toast('Mentve!','ok');}catch(err){QH.toast(err.message,'err');}};
   });
+  document.querySelectorAll('#pf [data-list]').forEach(b=>b.onclick=()=>openList(b.dataset.list));
+  const pr=$('priv');if(pr)pr.onchange=async()=>{
+    pr.disabled=true;
+    try{p.follows_private=await QC.rpc('set_follows_private',{p_private:pr.checked});QH.toast(p.follows_private?'A listáid mostantól privátok. 🔒':'A listáid mostantól nyilvánosak.','ok');}
+    catch(e){pr.checked=p.follows_private;QH.toast(e.message,'err');}
+    pr.disabled=false;
+  };
   on('shp',async()=>{
     const url=location.origin+'/keszito?id='+id;
     if(navigator.share){try{await navigator.share({title:p.username+' kvízei a QuizHungary-n',url});}catch(e){}return;}
     try{await navigator.clipboard.writeText(url);QH.toast('Link a vágólapon!','ok');}catch(e){prompt('Másold ki a linket:',url);}
   });
 }
+// ── Követők / követettek ablaka ──
+const dlg=$('fl');let lk='followers',shown=0;
+function openList(kind){
+  lk=kind;shown=0;
+  document.querySelectorAll('#fl .uq-tab').forEach(b=>{b.classList.toggle('on',b.dataset.k===kind);b.setAttribute('aria-pressed',b.dataset.k===kind);});
+  $('fl-n').textContent='';$('fl-l').innerHTML='<div class="spin" style="margin-top:1rem" role="status" aria-label="Betöltés"></div>';$('fl-m').style.display='none';
+  if(!dlg.open){dlg.append($('tst'));dlg.showModal();} // az üzenetsáv csak így látszik az ablak fölött
+  listPage();
+}
+async function listPage(){
+  const kind=lk,{data,error}=await QH.sb.rpc('get_follow_list',{p_user:id,p_kind:kind,p_offset:shown});
+  if(kind!==lk)return; // közben a másik fülre váltott
+  if(!shown)$('fl-l').innerHTML='';
+  if(error||data.error){$('fl-l').innerHTML='<div class="uq-empty">Nem sikerült betölteni a listát.</div>';return;}
+  if(data.hidden){$('fl-l').innerHTML='<div class="uq-empty">🔒 Ez a felhasználó privátra állította a követőlistáit.</div>';return;}
+  const own=QH.user?.id===id;
+  $('fl-l').insertAdjacentHTML('beforeend',data.items.map(a=>`<div class="cr">${QC.avatar(a)}<div class="cr-t"><strong>${QC.authorLink(a)}</strong></div>${QC.followBtn(a.id,a.i_follow,a.friend)}</div>`).join(''));
+  shown+=data.items.length;
+  if(!shown&&!data.unnamed)$('fl-l').innerHTML=`<div class="uq-empty">${kind==='followers'?'Még nincs követője.':'Még nem követ senkit.'}</div>`;
+  $('fl-n').textContent=[p.follows_private&&!own?'🔒 Privát lista, adminként látod.':'',data.unnamed?`${data.unnamed} ember nem szeretné, hogy a neve itt látszódjon.`:''].filter(Boolean).join(' ');
+  $('fl-m').style.display=shown<data.total?'':'none';
+}
+$('fl-m').onclick=listPage;
+dlg.onclose=()=>document.body.append($('tst'));
+dlg.onclick=e=>{const k=e.target.closest('[data-k]');if(k)openList(k.dataset.k);else if(e.target===dlg||e.target.closest('.fl-x'))dlg.close();};
 async function load(){const{data}=await QH.sb.rpc('get_creator',{p_user:id});p=data;return p;}
 // Fejlécből és a posztokból is követhető: mindkét esetben frissül a fejléc.
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-follow]');if(!b)return;
+  if(b.closest('#fl')){if(await QC.toggleFollow(b)){await load();render();}return;}
   if(b.closest('#feed')){setTimeout(async()=>{await load();render();},900);return;}
   if(await QC.toggleFollow(b)){await load();render();}
 });
 (async()=>{
-  await QH.init();
+  admin=(await QH.init()).profile?.is_admin===true;
   if(!/^[0-9a-f-]{36}$/.test(id||'')||!await load()){$('missing').style.display='';return;}
   document.title=p.username+' kvízei – QuizHungary';
   render();$('pf').style.display='';

@@ -5,6 +5,7 @@
 //   reopen  – a készítő visszavonja a publikus vagy fellebbezett kvízt szerkesztésre
 //   delete  – a készítő vagy admin törli
 //   decide  – admin döntése fellebbezésről, vagy publikus kvíz levétele
+// A hivatalos QuizHungary-profil kvízeit bármelyik admin kezelheti; ezt naplózzuk.
 //
 // Titok: OPENAI_API_KEY (kötelező), OPENAI_MODEL (opcionális).
 // A hívót a függvény maga hitelesíti az Authorization fejléc tokenjéből.
@@ -98,16 +99,33 @@ async function announce(quizId: string) {
   } catch (e) { console.error('push', quizId, e); }
 }
 
-async function submit(quizId: string, userId: string) {
-  const { data: current } = await db.from('user_quizzes').select('*').eq('id', quizId).eq('author_id', userId).maybeSingle();
+type Caller = { id: string; admin: boolean; official: string | null }; // official: csak adminnál kitöltve
+
+async function getCaller(id: string): Promise<Caller> {
+  const { data: me } = await db.from('profiles').select('is_admin').eq('id', id).maybeSingle();
+  const admin = me?.is_admin === true;
+  const { data: off } = admin ? await db.from('profiles').select('id').eq('is_official', true).maybeSingle() : { data: null };
+  return { id, admin, official: off?.id ?? null };
+}
+const owned = (c: Caller) => c.official ? [c.id, c.official] : [c.id];
+
+async function logOfficial(c: Caller, quiz: Quiz, action: string) {
+  if (quiz.author_id !== c.official) return;
+  const { error } = await db.from('official_log').insert({ admin_id: c.id, action, quiz_id: quiz.id, title: quiz.title });
+  if (error) console.error('official_log', error.message);
+}
+
+async function submit(quizId: string, caller: Caller) {
+  const { data: current } = await db.from('user_quizzes').select('*').eq('id', quizId).in('author_id', owned(caller)).maybeSingle();
   if (!current) return json({ error: 'not_found' }, 404);
   const formal = formalIssues(current as Quiz);
   if (formal.length) return json({ error: 'incomplete', issues: formal }, 422);
 
-  const { data: started, error } = await db.rpc('begin_quiz_review', { p_quiz: quizId, p_user: userId });
+  const { data: started, error } = await db.rpc('begin_quiz_review', { p_quiz: quizId, p_user: caller.id });
   if (error) throw new Error('begin_quiz_review: ' + error.message);
   if (started.error) return json({ error: started.error }, 409);
   const quiz = started as Quiz; // innentől zárolt: pontosan ezt ellenőrizzük és publikáljuk
+  await logOfficial(caller, quiz, 'submit');
 
   let kind = 'ai', verdict: Verdict;
   try {
@@ -130,28 +148,30 @@ async function submit(quizId: string, userId: string) {
   });
 }
 
-async function reopen(quizId: string, userId: string) {
+async function reopen(quizId: string, caller: Caller) {
   const { data: quiz, error } = await db.from('user_quizzes')
     .update({ status: 'draft', updated_at: new Date().toISOString() })
-    .eq('id', quizId).eq('author_id', userId).in('status', ['published', 'appealed']).select('*').maybeSingle();
+    .eq('id', quizId).in('author_id', owned(caller)).in('status', ['published', 'appealed']).select('*').maybeSingle();
   if (error) throw new Error(error.message);
   if (!quiz) return json({ error: 'locked' }, 409);
+  await logOfficial(caller, quiz as Quiz, 'reopen');
   await removeImages(PUBLIC, quiz as Quiz);
   return json({ status: 'draft' });
 }
 
-async function remove(quizId: string, userId: string, admin: boolean) {
+async function remove(quizId: string, caller: Caller) {
   let q = db.from('user_quizzes').delete().eq('id', quizId).neq('status', 'reviewing');
-  if (!admin) q = q.eq('author_id', userId);
+  if (!caller.admin) q = q.eq('author_id', caller.id);
   const { data: quiz, error } = await q.select('*').maybeSingle();
   if (error) throw new Error(error.message);
   if (!quiz) return json({ error: 'locked' }, 409);
+  await logOfficial(caller, quiz as Quiz, 'delete');
   await removeImages(PUBLIC, quiz as Quiz);
   await removeImages(PRIVATE, quiz as Quiz);
   return json({ status: 'deleted' });
 }
 
-async function decide(quizId: string, body: any) {
+async function decide(quizId: string, caller: Caller, body: any) {
   const approve = body.approve === true;
   const { data } = await db.from('user_quizzes').select('*').eq('id', quizId).maybeSingle();
   const quiz = data as Quiz | null;
@@ -168,6 +188,7 @@ async function decide(quizId: string, body: any) {
   const done = await finish(quiz, [quiz.status], 'admin', { approved: approve, message, issues: [] });
   // Nyilvános kép csak publikus kvízhez maradhat (sikertelen elfogadás / sikeres levétel után nem).
   if (approve !== done) await removeImages(PUBLIC, quiz);
+  if (done) await logOfficial(caller, quiz, approve ? 'approve' : 'reject');
   return done ? json({ status: approve ? 'published' : 'rejected' }) : json({ error: 'changed' }, 409);
 }
 
@@ -184,14 +205,11 @@ Deno.serve(async (req) => {
     const id = String(body.quiz_id ?? '');
     if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'invalid' }, 400);
 
-    if (body.action === 'submit') return await submit(id, user.id);
-    if (body.action === 'reopen') return await reopen(id, user.id);
-    if (body.action === 'delete' || body.action === 'decide') {
-      const { data: me } = await db.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
-      const admin = me?.is_admin === true;
-      if (body.action === 'delete') return await remove(id, user.id, admin);
-      return admin ? await decide(id, body) : json({ error: 'forbidden' }, 403);
-    }
+    const caller = await getCaller(user.id);
+    if (body.action === 'submit') return await submit(id, caller);
+    if (body.action === 'reopen') return await reopen(id, caller);
+    if (body.action === 'delete') return await remove(id, caller);
+    if (body.action === 'decide') return caller.admin ? await decide(id, caller, body) : json({ error: 'forbidden' }, 403);
     return json({ error: 'invalid' }, 400);
   } catch (e) {
     console.error('quiz-review', e);

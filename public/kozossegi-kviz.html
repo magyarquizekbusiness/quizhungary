@@ -92,6 +92,20 @@
   <p><a href="kozossegi">Közösség</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
 </footer>
 
+<dialog class="rep-dlg" id="rd" aria-labelledby="rd-t">
+  <form id="rf">
+    <h2 class="stit" id="rd-t" style="font-size:1.7rem"></h2>
+    <label class="flbl" for="rr">Mi a gond vele?</label>
+    <textarea class="finp" id="rr" maxlength="300" required placeholder="Pl. az én képem, sértő, hibás a válasz…"></textarea>
+    <div id="rg"><label class="flbl" for="re">E-mail-címed (nem kötelező)</label>
+      <input class="finp" type="email" id="re" maxlength="200" autocomplete="email">
+      <p>Csak azért kérjük, hogy válaszolni tudjunk.</p></div>
+    <p>Írhatsz közvetlenül is: <a href="mailto:info@quizhungary.com">info@quizhungary.com</a></p>
+    <p id="rerr" role="alert" style="display:none;color:#ff6b7a"></p>
+    <div class="my-acts" style="margin-top:1.1rem"><button class="btn-p sm" id="rs-b">Jelentés küldése</button><button type="button" class="btn-o sm" id="rx">Mégse</button></div>
+  </form>
+</dialog>
+
 <div class="toast" id="tst" role="status"></div>
 
 <script src="js/qh.js"></script>
@@ -166,13 +180,23 @@ $('save').onclick=()=>QC.save(id,$('save'));
 $('share').onclick=()=>QC.share(quiz);
 $('share-res').onclick=()=>QC.share({id,title:`${score}/${QL.length} pontot értem el ebben: ${quiz.title}`});
 $('by').onclick=e=>{const b=e.target.closest('[data-follow]');if(b)QC.toggleFollow(b);};
-async function report(comment){
-  if(!QH.user){QH.toast('A jelentéshez jelentkezz be!','err');return;}
-  const reason=prompt(comment?'Mi a gond ezzel a hozzászólással?':'Mi a gond ezzel a kvízzel?');
-  if(reason===null)return;
-  try{await QC.rpc('report_quiz',{p_quiz:id,p_comment:comment||null,p_reason:reason.slice(0,300)});QH.toast('Köszönjük, átnézzük!','ok');}
-  catch(e){QH.toast(e.message,'err');}
+// Jelenteni fiók nélkül is lehet; a vendég megadhat egy e-mail-címet a válaszhoz.
+let repComment=null;
+function report(comment){
+  repComment=comment||null;
+  $('rd-t').textContent=comment?'Hozzászólás jelentése':'Kvíz jelentése';
+  $('rg').style.display=QH.user?'none':'';
+  $('rf').reset();$('rerr').style.display='none';$('rd').showModal();
 }
+$('rx').onclick=()=>$('rd').close();
+$('rf').onsubmit=async e=>{
+  e.preventDefault();$('rs-b').disabled=true;
+  try{
+    await QC.rpc('report_quiz',{p_quiz:id,p_comment:repComment,p_reason:$('rr').value,p_contact:QH.user?null:$('re').value});
+    $('rd').close();QH.toast('Köszönjük, átnézzük!','ok');
+  }catch(err){$('rerr').textContent=err.message;$('rerr').style.display='';}
+  $('rs-b').disabled=false;
+};
 $('report').onclick=()=>report();
 
 // ── Hozzászólások ──
@@ -184,7 +208,7 @@ function cmHtml(c){
     <div class="cm-txt">${QH.esc(c.body)}</div>
     <div class="cm-acts"><button class="lnk ${c.liked?'on':''}" data-lk="${n}" aria-pressed="${!!c.liked}">${c.liked?'❤️':'🤍'} ${Number(c.like_count)||''}</button>
       ${QH.user?`<button class="lnk" data-re="${n}">Válasz</button>`:''}
-      ${own||me?.is_admin?`<button class="lnk" data-del="${n}">Törlés</button>`:''}${own||!QH.user?'':`<button class="lnk" data-rep="${n}">Jelentés</button>`}</div></div></div>`;
+      ${own||me?.is_admin?`<button class="lnk" data-del="${n}">Törlés</button>`:''}${own?'':`<button class="lnk" data-rep="${n}">Jelentés</button>`}</div></div></div>`;
 }
 // Egy szál: a legfelső komment, alatta időrendben a válaszok.
 async function loadComments(){

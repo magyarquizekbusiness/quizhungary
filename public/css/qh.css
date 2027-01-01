@@ -265,6 +265,10 @@ textarea.finp{resize:vertical;min-height:80px;}
 .cm-txt{white-space:pre-line;overflow-wrap:anywhere;margin-top:0.15rem;}
 .lnk{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.82rem;font-family:'Barlow',sans-serif;text-decoration:underline;padding:0.2rem 0;}
 .lnk:hover{color:var(--red);}
+.rep-dlg{margin:auto;width:min(440px,calc(100vw - 2rem));background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:1.5rem;}
+.rep-dlg::backdrop{background:rgba(0,0,0,0.75);}
+.rep-dlg p{font-size:0.85rem;color:var(--text-muted);line-height:1.5;margin-top:0.8rem;}
+.rep-dlg p a{color:var(--red);}
 .toast{max-width:calc(100vw - 2rem);}
 @media(max-width:640px){
   .toast{white-space:normal;width:max-content;}

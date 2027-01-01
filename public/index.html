@@ -786,6 +786,10 @@ footer a{color:var(--red);text-decoration:none;}
         <input type="checkbox" id="r-reminders" style="margin-top:0.15rem;cursor:pointer;accent-color:var(--red);">
         <span>Szeretnék emlékeztető e-maileket kapni, hogy ne felejtsem el játszani és megmaradjon a streakem. (Bármikor leiratkozhatsz.)</span>
       </label>
+      <label style="display:flex;align-items:flex-start;gap:0.5rem;cursor:pointer;font-size:0.82rem;color:var(--text-muted);line-height:1.4;">
+        <input type="checkbox" id="r-age" required style="margin-top:0.15rem;cursor:pointer;accent-color:var(--red);">
+        <span>Elmúltam 16 éves, vagy a szülőm (gondviselőm) engedélyével regisztrálok. *</span>
+      </label>
       <button class="btn-p" style="width:100%;margin-top:0.5rem" onclick="doReg()">Regisztráció →</button>
     </div>
     <!-- Forgot password -->
@@ -1718,6 +1722,7 @@ async function doReg(){
   if(!u||!e||!p){aErr('Töltsd ki az összes mezőt!');return;}
   if(!/^[\p{L}\p{N} _-]{3,20}$/u.test(u)){aErr('A becenév 3–20 karakter legyen, csak betű, szám, szóköz, _ és - megengedett.');return;}
   if(p.length<6){aErr('A jelszó legalább 6 karakter!');return;}
+  if(!document.getElementById('r-age').checked){aErr('A regisztrációhoz jelöld be, hogy elmúltál 16 éves, vagy van szülői engedélyed.');return;}
   // Illetlen vagy foglalt név kiszűrése. Ha az ellenőrzés nem érhető el, nem akadályozzuk
   // a regisztrációt: az adatbázis akkor is semleges névre cseréli az illetlent.
   const{data:nameCheck}=await sb.rpc('check_username',{name:u});
@@ -1726,7 +1731,7 @@ async function doReg(){
   if(!ev.ok){if(ev.suggestion)showEmailSuggestion(ev.suggestion);else aErr(ev.msg);return;}
   e=ev.email;
   const wantsReminders=document.getElementById('r-reminders')?.checked||false;
-  const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{username:u}}});
+  const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{username:u,age_confirmed:true}}});
   if(error){aErr(error.message);return;}
   if(data?.session){
     CU=data.session.user;

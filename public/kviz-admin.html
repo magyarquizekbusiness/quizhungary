@@ -81,7 +81,7 @@ function decideHtml(q,approve){
 async function load(){
   const[a,r]=await Promise.all([
     QH.sb.from('user_quizzes').select('*,quiz_reviews(id,kind,message,issues,appeal_text),'+QC.AUTHOR).eq('status','appealed').order('updated_at').limit(50),
-    QH.sb.from('quiz_reports').select('id,reason,created_at,comment_id,quiz:user_quizzes(id,title,status,updated_at),comment:quiz_comments(id,body,author:profiles!quiz_comments_user_id_fkey(username)),reporter:profiles!quiz_reports_reporter_id_fkey(username)').eq('resolved',false).order('id').limit(100)]);
+    QH.sb.from('quiz_reports').select('id,reason,contact,created_at,comment_id,quiz:user_quizzes(id,title,status,updated_at),comment:quiz_comments(id,body,author:profiles!quiz_comments_user_id_fkey(username)),reporter:profiles!quiz_reports_reporter_id_fkey(username)').eq('resolved',false).order('id').limit(100)]);
   if(a.error||r.error){QH.toast('Nem sikerült betölteni az adatokat.','err');return;}
   quizzes={};a.data.forEach(q=>quizzes[q.id]=q);
   r.data.forEach(x=>{if(!quizzes[x.quiz.id])quizzes[x.quiz.id]=x.quiz;});
@@ -95,7 +95,7 @@ async function load(){
       ${quizHtml(q,urls)}${decideHtml(q,true)}</div>`;}).join('')||'<div class="uq-empty">Nincs elbírálásra váró fellebbezés.</div>';
   $('rp').innerHTML=r.data.map(x=>`<div class="my-quiz"><div class="my-top"><h3>${x.comment?'💬 Hozzászólás':'🧩 Kvíz'}: ${QH.esc(x.quiz.title)}</h3><a class="lnk" href="kozossegi-kviz?id=${x.quiz.id}" target="_blank">Megnyitás</a></div>
       ${x.comment?`<div class="rev-box bad"><div class="rev-who">${QH.esc(x.comment.author?.username)} írta</div>${QH.esc(x.comment.body)}</div>`:''}
-      <div class="rev-box"><div class="rev-who">${QH.esc(x.reporter?.username)} jelentette · ${QC.ago(x.created_at)}</div>${QH.esc(x.reason||'(nincs indoklás)')}</div>
+      <div class="rev-box"><div class="rev-who">${x.reporter?QH.esc(x.reporter.username):'Vendég (fiók nélkül)'} jelentette · ${QC.ago(x.created_at)}</div>${QH.esc(x.reason||'(nincs indoklás)')}${x.contact?`<div class="rev-who" style="margin-top:0.5rem">Válaszcím: ${QH.esc(x.contact)}</div>`:''}</div>
       ${!x.comment&&x.quiz.status==='published'?decideHtml(x.quiz,false):''}
       <div class="my-acts">${x.comment?`<button class="btn-p sm" data-delc="${Number(x.comment.id)}">Hozzászólás törlése</button>`:''}<button class="btn-o sm" data-res="${Number(x.id)}">Rendben van, lezárom</button></div></div>`).join('')||'<div class="uq-empty">Nincs nyitott jelentés.</div>';
 }

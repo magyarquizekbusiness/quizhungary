@@ -13,6 +13,8 @@
     final:'Erről a kvízről már ember döntött. Javítsd ki, és küldd be újra!',
     offensive:'Kérjük, fogalmazz illedelmesen!',
     link:'Linket nem lehet kommentbe írni.',
+    reason:'Írd le röviden, mi a gond!',
+    guest_limit:'Most sok a jelentés. Kérjük, írd meg az info@quizhungary.com címre!',
     rate:'Lassíts egy kicsit, és próbáld újra később!',
     forbidden:'Hozzáférés megtagadva.',
     incomplete:'Hiányzik még valami a kvízből. Nyisd meg szerkesztésre, és megmutatjuk!'

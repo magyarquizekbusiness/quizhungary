@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   body = body || {};
-  if (!ordersEnabled()) return res.status(503).json({ error: 'A könyv rendelése hamarosan elérhető lesz.' });
+  if (!ordersEnabled()) return res.status(503).json({ error: 'A könyv rendelése átmenetileg szünetel.' });
   // Nyomtatott termék: elállási jog 14 nap (személyre szabott nem), ezt a feltételek tartalmazzák – elfogadás kötelező.
   if (body.consent !== true) return res.status(400).json({ error: 'A feltételek elfogadása szükséges.' });
   if (body.privacy !== true) return res.status(400).json({ error: 'Az adatkezelési tájékoztató elfogadása szükséges.' });

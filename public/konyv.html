@@ -98,7 +98,7 @@ X0 kvízkérdés 10 fejezetben, mindegyikhez érdekesség. Nyomtatott könyv, sz
   <div class="slbl">QuizHungary könyv</div>
   <h1 class="stit">A Nagy Kvízgyűjtemény</h1>
   <div id="okmsg" class="ssub" style="display:none;color:var(--green)">Köszönjük a rendelésed! Visszaigazolást küldtünk e-mailben. A könyvet legyártjuk és postán küldjük (általában 1–3 hét).</div>
-  <div class="promo"><div class="ic">🚚</div><div><b>Ingyenes szállítás 2 könyvtől!</b><span>Rendelj két vagy több könyvet, és a postaköltséget mi álljuk. Ajándékba is tökéletes.</span></div></div>
+  <div class="promo" id="promo"><div class="ic">🚚</div><div><b>Ingyenes szállítás 2 könyvtől!</b><span>Rendelj két vagy több könyvet, és a postaköltséget mi álljuk. Ajándékba is tökéletes.</span></div></div>
   <div class="bk">
     <div>
       <img class="cover" src="konyv/boritok.jpg" alt="A Nagy Kvízgyűjtemény borítója" onerror="this.style.display='none'">
@@ -112,7 +112,12 @@ X0 kvízkérdés 10 fejezetben, mindegyikhez érdekesség. Nyomtatott könyv, sz
       <p><strong>17 € / db</strong>. 1 könyvnél a szállítási díjat a címed alapján számoljuk ki, <strong style="color:var(--green)">2 vagy több könyvnél a szállítás ingyenes</strong>.</p>
       <div class="chips"><span>Földrajz</span><span>Tudomány</span><span>Irodalom</span><span>Történelem</span><span>Ételek</span><span>Állatvilág</span><span>Csillagászat</span><span>Italok</span><span>Sport</span><span>Technológia</span></div>
     </div>
-    <div class="bkbox">
+    <div class="bkbox" id="paused" style="display:none">
+      <h3>A rendelés átmenetileg szünetel</h3>
+      <p>A könyvet most nem lehet megrendelni. Amint újra elérhető, itt jelezzük. Addig lapozz bele lent, vagy próbáld ki az ingyenes kvízeinket!</p>
+      <a class="btn-p" href="kategoriak" style="display:inline-block;margin-top:1.2rem;text-decoration:none">Irány a kvízek →</a>
+    </div>
+    <div class="bkbox" id="order">
       <h3>Rendelés</h3>
       <label class="l" for="q">Darabszám</label>
       <select id="q"></select>
@@ -200,6 +205,8 @@ X0 kvízkérdés 10 fejezetben, mindegyikhez érdekesség. Nyomtatott könyv, sz
 <div class="toast" id="tst"></div>
 
 <script>
+// Újraindításkor a lib/lulu.js BOOK_SALES_OPEN értékét is állítsd át!
+const BOOK_SALES_OPEN=false;
 const COUNTRIES={HU:'Magyarország'};
 const NEED_STATE=[];
 const $=id=>document.getElementById(id);
@@ -207,6 +214,7 @@ const eur=c=>(c/100).toFixed(2).replace('.',',')+' €';
 $('q').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n} db</option>`).join('');
 $('c').innerHTML=Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}" selected>${v}</option>`).join('');
 if(new URLSearchParams(location.search).get('payment')==='success'){$('okmsg').style.display='block';history.replaceState({},'',location.pathname);}
+if(!BOOK_SALES_OPEN){$('order').style.display=$('promo').style.display='none';$('paused').style.display='';}
 let quote=null,t=null;
 const val=id=>$(id).value.trim();
 function payload(){

@@ -485,7 +485,7 @@ async function openInvite(){
   document.getElementById('iv-invite-ov').classList.add('show');
   const el=document.getElementById('iv-invite-list'); el.innerHTML='<div class="lbempty">Töltés…</div>';
   const{data}=await sb.from('friendships').select('*').eq('status','accepted');
-  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. A főoldalon a 👥 menüből adhatsz hozzá barátokat.</div>';return;}
+  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. Kövess valakit, és ha visszakövet, barátok lesztek!</div>';return;}
   const ids=data.map(f=>f.requester_id===CU.id?f.addressee_id:f.requester_id);
   const{data:profs}=await sb.from('profiles').select('id,username,avatar_color,is_premium').in('id',ids);
   el.innerHTML=(profs||[]).map(p=>`

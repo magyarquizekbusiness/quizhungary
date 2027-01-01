@@ -14,11 +14,19 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ email_reminders: false })
-      .eq('unsubscribe_token', token)
-      .select('username');
+    // A közösségi összefoglaló külön lista: a leveléből csak arról iratkozik le.
+    const digest = req.query.lista === 'kozosseg';
+    let data, error;
+    if (digest) {
+      ({ data, error } = await supabase.rpc('stop_digest', { p_token: token }));
+      data = data === true ? [true] : [];
+    } else {
+      ({ data, error } = await supabase
+        .from('profiles')
+        .update({ email_reminders: false })
+        .eq('unsubscribe_token', token)
+        .select('username'));
+    }
 
     // Gmail/Yahoo egykattintásos leiratkozás (RFC 8058): POST-ra nem HTML-t
     // várnak, csak a leiratkozás végrehajtását és egy sima 200-as választ.
@@ -47,7 +55,7 @@ export default async function handler(req, res) {
           <h1>QuizHungary</h1>
           ${(error || !data || !data.length)
             ? '<p>Nem sikerült a leiratkozás. Lehet, hogy a link érvénytelen.</p>'
-            : '<p>✅ Sikeresen leiratkoztál az emlékeztető e-mailekről.</p><p style="color:#999;font-size:0.9rem;">Bármikor újra bekapcsolhatod a profilodban.</p>'}
+            : `<p>✅ Sikeresen leiratkoztál ${digest ? 'a követett készítők új kvízeiről szóló' : 'az emlékeztető'} e-mailekről.</p><p style="color:#999;font-size:0.9rem;">Bármikor újra bekapcsolhatod ${digest ? 'az értesítések oldalán' : 'a profilodban'}.</p>`}
           <a class="btn" href="${process.env.SITE_URL}">Vissza az oldalra</a>
         </div>
       </body>

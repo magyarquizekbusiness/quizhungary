@@ -4,17 +4,25 @@
 export type Question = { q: string; img: string | null; o: string[]; a: number };
 export type Quiz = {
   id: string; author_id: string; title: string; description: string;
-  cover: string | null; questions: Question[]; status: string; updated_at: string;
+  cover: string | null; questions: Question[]; status: string; updated_at: string; category: string | null;
 };
 export type Issue = { question: number; problem: string };
-export type Verdict = { approved: boolean; message: string; issues: Issue[] };
+export type Verdict = { approved: boolean; message: string; issues: Issue[]; category?: string };
 export type LoadedImage = { path: string; label: string; bytes: Uint8Array };
+
+// Ugyanez a lista van az adatbázisban (user_quizzes.category) és a js/community.js-ben.
+export const CATEGORIES: Record<string, string> = {
+  foldrajz: 'Földrajz', tortenelem: 'Történelem', tudomany: 'Tudomány', sport: 'Sport', film: 'Film és TV',
+  zene: 'Zene', irodalom: 'Irodalom', gasztro: 'Gasztronómia', termeszet: 'Természet és állatok',
+  technika: 'Technika', gaming: 'Gaming', vicces: 'Személyiség és vicces', iskola: 'Iskola és tanulás', egyeb: 'Egyéb',
+};
 
 // Formai hibák, amelyekhez nem kell AI. Üres lista = beküldhető.
 export function formalIssues(quiz: Quiz): Issue[] {
   const out: Issue[] = [];
   const add = (question: number, problem: string) => out.push({ question, problem });
   if (quiz.title.length < 3) add(0, 'A kvíz címe legalább 3 karakter legyen.');
+  if (!quiz.category) add(0, 'Válassz kategóriát!');
   if (quiz.questions.length < 3) add(0, 'Legalább 3 kérdés kell.');
   quiz.questions.forEach((q, i) => {
     if (q.q.length < 3) add(i + 1, 'Hiányzik a kérdés szövege.');
@@ -46,6 +54,9 @@ Utasítsd el (approved=false), ha bármelyik igaz:
 
 NE utasítsd el apró elírás, egyszerű vagy könnyű kérdések, szokatlan téma, vélemény- vagy szórakoztató kvíz miatt. Ha egy tényben nem vagy biztos, vagy az a tudásod lezárása utáni eseményről szólhat, fogadd el. A helyes válasz indexe ("helyes") 0-tól számozott.
 
+A kategóriák: ${Object.entries(CATEGORIES).map(([id, name]) => `${id} (${name})`).join(', ')}.
+Rossz kategória miatt SOHA ne utasíts el: a category mezőben add vissza a kvíz kategóriáját. Ha a készítő választása elfogadható, azt tartsd meg; csak akkor adj mást, ha a választott egyértelműen nem illik a kvízhez.
+
 Válasz:
 - message: 1-3 barátságos, tegező magyar mondat a készítőnek. Elfogadáskor rövid gratuláció, elutasításkor a lényeg és hogy mit javítson. Trágár szót ne idézz.
 - issues: elutasításkor minden konkrét hiba, a kérdés 1-től számozott sorszámával (0 = cím, leírás, borítókép vagy az egész kvíz). Elfogadáskor üres lista.`;
@@ -60,6 +71,7 @@ export function buildRequest(quiz: Quiz, images: LoadedImage[], model: string) {
   const data = {
     cim: quiz.title,
     leiras: quiz.description,
+    kategoria: quiz.category,
     kerdesek: quiz.questions.map((q, i) => ({ sorszam: i + 1, kerdes: q.q, valaszok: q.o, helyes: q.a })),
   };
   const content: Record<string, unknown>[] = [{ type: 'input_text', text: JSON.stringify(data) }];
@@ -82,7 +94,7 @@ export function buildRequest(quiz: Quiz, images: LoadedImage[], model: string) {
         schema: {
           type: 'object',
           additionalProperties: false,
-          required: ['issues', 'approved', 'message'],
+          required: ['issues', 'category', 'approved', 'message'],
           properties: {
             issues: {
               type: 'array',
@@ -93,6 +105,7 @@ export function buildRequest(quiz: Quiz, images: LoadedImage[], model: string) {
                 properties: { question: { type: 'integer' }, problem: { type: 'string' } },
               },
             },
+            category: { type: 'string', enum: Object.keys(CATEGORIES) },
             approved: { type: 'boolean' },
             message: { type: 'string' },
           },
@@ -118,7 +131,10 @@ export function parseResponse(res: any, questionCount: number): Verdict {
     question: Number.isInteger(i.question) && i.question >= 0 && i.question <= questionCount ? i.question : 0,
     problem: String(i.problem ?? '').slice(0, 300),
   }));
-  return { approved: v.approved, message: v.message.slice(0, 1000), issues: v.approved ? [] : issues };
+  return {
+    approved: v.approved, message: v.message.slice(0, 1000), issues: v.approved ? [] : issues,
+    ...(Object.hasOwn(CATEGORIES, v.category) ? { category: v.category } : {}),
+  };
 }
 
 export function imagePaths(quiz: Quiz): { path: string; label: string }[] {

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E2GFDCPQKZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E2GFDCPQKZ');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Értesítések – QuizHungary</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/qh.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data/catalog.js"></script>
+<script src="js/push.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/"><span>QUIZ</span>HUNGARY</a>
+  <div class="nav-links">
+    <a href="/" class="hmob">Főoldal</a>
+    <a href="kategoriak">Kategóriák</a>
+    <a href="kozossegi">Közösség</a>
+    <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
+    <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
+      <div class="nav-avatar" id="nava">?</div>
+      <span class="nav-uname hmob" id="navu"></span>
+    </div>
+  </div>
+</nav>
+
+<div class="sw"><div class="ed">
+  <div class="slbl">🔔 Harang</div>
+  <h1 class="stit">Értesítések</h1>
+  <div id="gate" class="uq-empty" style="display:none">Az értesítéseidhez jelentkezz be!<br><a class="btn-p" href="/#login">Bejelentkezés</a></div>
+  <div id="main" style="display:none">
+    <div class="ed-card" id="nl" style="padding:0;overflow:hidden;margin-top:1.5rem"></div>
+    <div style="text-align:center"><button class="btn-o sm" id="older" style="display:none">Régebbiek</button></div>
+    <div class="ed-card" id="beallitasok" style="margin-top:2rem">
+      <h2 class="stit" style="font-size:1.6rem">Miről szóljunk?</h2>
+      <label class="sw-row"><span>🔔 Új kvíz a követettektől<small>Harang az oldalon</small></span><input type="checkbox" id="bell_quiz"></label>
+      <label class="sw-row"><span>❤️ Követés, kedvelés, hozzászólás<small>Harang az oldalon</small></span><input type="checkbox" id="bell_social"></label>
+      <label class="sw-row"><span>📱 Push az új kvízekről<small>Akkor is megérkezik, ha nincs nyitva az oldal. Minden eszközön külön kell engedélyezni.</small></span><input type="checkbox" id="push_quiz"></label>
+      <label class="sw-row"><span>📧 Napi e-mail összefoglaló<small>Legfeljebb napi egy levél a követettek új kvízeiről. Bármikor leiratkozhatsz.</small></span><input type="checkbox" id="email_digest"></label>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.8rem">Egy-egy készítőt a profilján a 🔔 gombbal külön is elnémíthatsz.</p>
+    </div>
+  </div>
+</div></div>
+
+<footer>
+  <span class="flogo"><span>QUIZ</span>HUNGARY</span>
+  <p><a href="kozossegi">Közösség</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+</footer>
+
+<div class="toast" id="tst" role="status"></div>
+
+<script src="js/qh.js"></script>
+<script src="js/community.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEYS=['bell_quiz','bell_social','push_quiz','email_digest'];
+let last=null,set={bell_quiz:true,bell_social:true,push_quiz:false,email_digest:false};
+const quizUrl=n=>'kozossegi-kviz?id='+n.quiz_id;
+function row(n){
+  const who=n.actor?`<strong>${QC.authorName(n.actor)}</strong>`:'',t=`„${QH.esc(n.title)}”`,c=n.body?`<small>${QH.esc(n.body)}</small>`:'';
+  const more=n.more?` és még <strong>${n.more} ember</strong>`:'';
+  const k={
+    follow:['👤',`${who} követ téged.`,'keszito?id='+n.actor?.id],
+    friend:['👥',`${who} visszakövetett: barátok lettetek!`,'keszito?id='+n.actor?.id],
+    new_quiz:['🧩',`${who} új kvízt készített: ${t}`,quizUrl(n)],
+    like:['❤️',`${who}${more} kedvelte a kvízedet: ${t}`,quizUrl(n)],
+    comment:['💬',`${who} hozzászólt a kvízedhez: ${t}${c}`,quizUrl(n)+'#hozzaszolasok'],
+    reply:['↩️',`${who} válaszolt neked itt: ${t}${c}`,quizUrl(n)+'#hozzaszolasok'],
+    comment_like:['❤️',`${who} kedvelte a hozzászólásodat.${c}`,quizUrl(n)+'#hozzaszolasok'],
+    decision:n.detail==='published'?['🎉',`Publikus lett a kvízed: ${t}`,quizUrl(n)]:['✋',`Nem fogadtuk el a kvízedet: ${t}. Nézd meg, miért!`,'kozossegi#sajat'],
+    appeal:['⚖️',`Új fellebbezés vár elbírálásra: ${t}`,'kviz-admin']
+  }[n.kind];
+  return k?`<a class="nt ${n.read?'':'new'}" href="${QH.esc(k[2])}"><span class="nt-i">${k[0]}</span><span class="nt-t">${k[1]}<small>${QC.ago(n.created_at)}</small></span></a>`:'';
+}
+async function load(){
+  const{data,error}=await QH.sb.rpc('my_notifications',{p_before:last});
+  if(error){QH.toast('Nem sikerült betölteni az értesítéseket.','err');return;}
+  const first=!last,likes={},out=[];
+  // Ugyanannak a kvíznek a kedvelései egy sorba kerülnek.
+  data.forEach(n=>{
+    if(n.kind==='like'&&likes[n.quiz_id]){likes[n.quiz_id].more=(likes[n.quiz_id].more||0)+1;return;}
+    if(n.kind==='like')likes[n.quiz_id]=n;
+    out.push(n);
+  });
+  $('nl').insertAdjacentHTML('beforeend',out.map(row).join(''));
+  if(first&&!data.length)$('nl').innerHTML='<div class="uq-empty" style="border:none">Még nincs értesítésed. Kövess pár készítőt a <a href="kozossegi" style="color:var(--red)">Közösség</a> oldalon!</div>';
+  if(data.length)last=data[data.length-1].created_at;
+  $('older').style.display=data.length===40?'':'none';
+  if(first&&data.some(n=>!n.read))QC.rpc('mark_notifications_read').catch(()=>{});
+}
+$('older').onclick=load;
+$('beallitasok').onchange=async e=>{
+  const k=e.target.id,on=e.target.checked;e.target.disabled=true;
+  try{
+    if(k==='push_quiz'&&on)await QHPush.enable(QH.user.id);
+    await QC.rpc('save_notification_settings',Object.fromEntries(KEYS.map(x=>['p_'+x,x===k?on:set[x]])));
+    set[k]=on;
+    if(k==='push_quiz'&&!on)await QHPush.release();
+    QH.toast('Mentve!','ok');
+  }catch(err){e.target.checked=set[k];QH.toast(err.message,'err');}
+  e.target.disabled=false;
+};
+(async()=>{
+  await QH.init();
+  if(!QH.user){$('gate').style.display='';return;}
+  const{data}=await QH.sb.from('notification_settings').select(KEYS.join()).eq('user_id',QH.user.id).maybeSingle();
+  if(data)set=data;
+  KEYS.forEach(k=>$(k).checked=set[k]);
+  $('main').style.display='';await load();
+  if(location.hash==='#beallitasok')$('beallitasok').scrollIntoView();
+})();
+</script>
+</body>
+</html>

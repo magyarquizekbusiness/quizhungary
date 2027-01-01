@@ -15,6 +15,9 @@
       ]
     }
   ],
+  "rewrites": [
+    { "source": "/k/:id", "destination": "/api/social?id=:id" }
+  ],
   "functions": {
     "api/premium-questions.js": { "includeFiles": "data/premium/**" }
   },
@@ -24,7 +27,7 @@
       "schedule": "0 17 * * *"
     },
     {
-      "path": "/api/friend-request-emails",
+      "path": "/api/social",
       "schedule": "0 16 * * *"
     },
     {

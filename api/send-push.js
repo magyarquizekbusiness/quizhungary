@@ -4,19 +4,15 @@
 // Így DST-től függetlenül (nyári/téli időszámítás) pontosan 17:00-kor érkezik.
 
 import { checkCronAuth } from '../lib/auth.js';
+import { sendPush } from '../lib/onesignal.js';
 
 export default async function handler(req, res) {
   // Biztonság: csak a Vercel Cron hívhatja (ugyanaz a minta, mint a send-reminders.js-ben)
   if (!checkCronAuth(req, res)) return;
 
-  const APP_ID = process.env.ONESIGNAL_APP_ID;
-  const API_KEY = process.env.ONESIGNAL_REST_API_KEY;
   // A napi kvíz push tartalma a OneSignal sablonban él (dashboardon szerkeszthető,
   // újradeploy nélkül). Env-ből felülírható, ha új sablont hoznál létre.
   const TEMPLATE_ID = process.env.ONESIGNAL_TEMPLATE_ID || '072f8ea4-780e-4a39-9273-70736ddf4bfd';
-  if (!APP_ID || !API_KEY) {
-    return res.status(500).json({ error: 'ONESIGNAL_APP_ID / ONESIGNAL_REST_API_KEY nincs beállítva' });
-  }
 
   // "Ma 17:00 Europe/Budapest" abszolút időpont kiszámítása — tz-könyvtár nélkül, DST-biztosan.
   const now = new Date();
@@ -27,7 +23,6 @@ export default async function handler(req, res) {
   const sendAt = new Date(Date.UTC(Y, M - 1, D, 17, 0, 0) - offsetMin * 60000);
 
   const payload = {
-    app_id: APP_ID,
     // A cím/szöveg/URL a OneSignal sablonból jön (dashboardon szerkeszthető).
     template_id: TEMPLATE_ID,
     // Csak azok kapják, akik a profiljukban bekapcsolták a napi kvíz értesítést.
@@ -37,13 +32,7 @@ export default async function handler(req, res) {
   };
 
   try {
-    // Modern OneSignal API: `Authorization: Key <API kulcs>` az api.onesignal.com-on.
-    // Ha a kulcs mégis régi típusú (401/403), tartalékként a régi `Basic` sémát próbáljuk.
-    let resp = await postNotification('Key', API_KEY, payload);
-    if (resp.status === 401 || resp.status === 403) {
-      resp = await postNotification('Basic', API_KEY, payload);
-    }
-
+    const resp = await sendPush(payload);
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       return res.status(502).json({ error: 'OneSignal hiba', status: resp.status, detail: data });
@@ -61,18 +50,6 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
-}
-
-// Egy értesítés POST-olása a modern OneSignal végpontra, adott auth-sémával.
-async function postNotification(scheme, apiKey, payload) {
-  return fetch('https://api.onesignal.com/notifications', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Authorization': `${scheme} ${apiKey}`
-    },
-    body: JSON.stringify(payload)
-  });
 }
 
 // Europe/Budapest UTC-eltolása percben, adott időpontra (60 = tél/CET, 120 = nyár/CEST).

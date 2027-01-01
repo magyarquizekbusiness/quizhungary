@@ -46,6 +46,7 @@
     }
     addCommunityLink();
     renderNav();
+    addBell();
     buildMobileNav();
     return {user,profile};
   }
@@ -54,9 +55,23 @@
   function addCommunityLink(){
     const links=document.querySelector('.nav-links');
     if(!links||links.querySelector('a[href="kozossegi"]'))return;
-    const a=document.createElement('a');a.href='kozossegi';a.textContent='Közösségi kvízek';
+    const a=document.createElement('a');a.href='kozossegi';a.textContent='Közösség';
     const kat=links.querySelector(':scope > a[href="kategoriak"]');
     kat?kat.after(a):links.prepend(a);
+  }
+
+  // Harang az olvasatlan értesítések számával, minden aloldalon.
+  async function addBell(){
+    const nav=document.querySelector('nav');
+    if(!user||!nav)return;
+    const a=document.createElement('a');
+    a.className='nav-bell';a.href='ertesitesek';a.textContent='🔔';a.setAttribute('aria-label','Értesítések');
+    document.querySelector('.nav-links').after(a);
+    const{data}=await sb.rpc('unread_notifications');
+    if(data>0&&!/ertesitesek/.test(location.pathname)){
+      a.insertAdjacentHTML('beforeend','<b>'+(data>9?'9+':Number(data))+'</b>');
+      a.setAttribute('aria-label',data+' új értesítés');
+    }
   }
 
   // ── Mobil navigáció (hamburger + becsúszó drawer) ──────────────────────────
@@ -100,6 +115,8 @@
     if(user){
       actions='<div class="mnav-sep"></div>'+
         '<a class="mnav-link" href="/#profil">👤 Profilom</a>'+
+        '<a class="mnav-link" href="keszito?id='+user.id+'">🧩 Nyilvános profilom</a>'+
+        '<a class="mnav-link" href="ertesitesek">🔔 Értesítések</a>'+
         '<a class="mnav-link" href="/#premium">✨ Premium</a>'+
         '<a class="mnav-link" href="/#referral">🎁 Hívj meg barátokat</a>'+
         (profile?.is_admin===true?'<a class="mnav-link" href="/#admin">🔐 Admin</a>':'')+
@@ -307,6 +324,7 @@
     const label=isPremium()?esc(name)+' <span style="color:var(--gold)">✨ Premium</span>':esc(name);
     let html='<div class="udlabel">'+label+'</div><div class="uddiv"></div>';
     html+='<button class="udi" data-go="#profil">👤 Profilom</button>';
+    html+='<button class="udi" data-go="keszito?id='+user.id+'">🧩 Nyilvános profilom</button>';
     html+='<button class="udi" data-go="#premium">✨ Premium</button>';
     html+='<button class="udi" data-go="#referral">🎁 Hívj meg barátokat</button>';
     if(profile?.is_admin===true)html+='<button class="udi" data-go="#admin">🔐 Admin</button>';

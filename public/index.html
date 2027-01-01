@@ -73,28 +73,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- OneSignal Web Push SDK — napi kvíz böngésző-értesítés (csak bejelentkezett felhasználóknak) -->
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  // IDE ÍRD BE a OneSignal App ID-t (OneSignal Dashboard → Settings → Keys & IDs).
-  // Amíg üres, a push funkció csendben ki van kapcsolva (a többi oldal működik).
-  window.QH_ONESIGNAL_APP_ID = '0670be8e-9417-43e9-9cc1-d9b82b43e192';
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  if (window.QH_ONESIGNAL_APP_ID) {
-    window.OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: window.QH_ONESIGNAL_APP_ID,
-        allowLocalhostAsSecureOrigin: true
-      });
-    });
-  }
-  // Segéd: bárhonnan futtatható OneSignal-művelet (init után sül el).
-  window.withOneSignal = function(fn) {
-    if (!window.QH_ONESIGNAL_APP_ID) return;
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    window.OneSignalDeferred.push(fn);
-  };
-</script>
+<!-- OneSignal Web Push: napi kvíz és követett készítők értesítései -->
+<script src="js/push.js"></script>
 <script src="data/catalog.js"></script>
 <style>
 :root{--red:#e8192c;--red-dark:#b01020;--bg:#0a0a0a;--bg2:#111;--bg3:#181818;--bg4:#222;--text:#f0ede8;--text-muted:#888;--text-dim:#444;--border:rgba(255,255,255,0.07);--border-red:rgba(232,25,44,0.35);--gold:#f5c518;--silver:#aaa;--bronze:#cd7f32;--green:#2ecc71;--orange:#f39c12;}
@@ -448,6 +428,24 @@ footer a{color:var(--red);text-decoration:none;}
 .resume-t{flex:1;min-width:0;}
 .resume-lbl{font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);}
 .resume-name{font-weight:600;font-size:1rem;}
+.nav-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:1rem;flex:none;font-size:1.15rem;text-decoration:none;line-height:1;}
+.nav-bell b{position:absolute;top:-1px;right:-3px;background:var(--red);color:#fff;border-radius:9px;min-width:17px;height:17px;padding:0 4px;font:700 0.68rem/17px 'Barlow Condensed',sans-serif;text-align:center;}
+.nav-links{margin-left:auto;}
+@media(max-width:940px){.nav-bell{margin-left:auto;width:44px;height:44px;}.nav-bell:not([style*="none"]) ~ .nav-burger{margin-left:0.2rem;}}
+.pv-follow{width:100%;padding:0.8rem!important;font-size:0.95rem!important;}
+/* KÖZÖSSÉGI SÁV */
+.uq-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;}
+.strip{display:flex;gap:1rem;overflow-x:auto;padding-bottom:0.8rem;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#444 transparent;}
+.uq-card{flex:0 0 240px;scroll-snap-align:start;background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;text-decoration:none;color:var(--text);display:flex;flex-direction:column;transition:border-color 0.2s;}
+.uq-card:hover{border-color:var(--red);}
+.uq-cover{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--bg3);}
+.uq-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+.cov-cat{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:3rem;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,0.16),transparent 55%),linear-gradient(135deg,var(--c),#111 130%);}
+.uq-body{padding:0.9rem 1rem;display:flex;flex-direction:column;gap:0.3rem;flex:1;}
+.uq-title{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:1px;line-height:1.15;overflow-wrap:anywhere;}
+.uq-by{font-size:0.8rem;color:var(--text-muted);overflow-wrap:anywhere;}
+.uq-meta{display:flex;gap:0.8rem;font-size:0.8rem;color:var(--text-muted);margin-top:auto;padding-top:0.4rem;}
+.off-badge{font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;font-weight:700;color:#6fb6ff;border:1px solid rgba(74,144,217,0.5);border-radius:3px;padding:0 0.35rem;white-space:nowrap;}
 .resume-go{font-family:'Barlow Condensed',sans-serif;font-size:0.85rem;letter-spacing:1px;text-transform:uppercase;color:var(--green);white-space:nowrap;}
 </style>
 </head>
@@ -461,7 +459,7 @@ footer a{color:var(--red);text-decoration:none;}
     <a href="iqteszt" class="hmob">IQ teszt</a>
     <a href="ivos" class="hmob">Ivós kvíz</a>
     <a onclick="goTo('napi-kviz')" class="hmob">Napi kvíz</a>
-    <a href="kozossegi" class="hmob">Közösségi<span class="uq-dot" id="nav-quiz-dot" style="display:none"></span></a>
+    <a href="kozossegi" class="hmob">Közösség</a>
     <a href="konyv" class="hmob">Könyv</a>
     <a onclick="goTo('rangsor')" class="hmob">Rangsor</a>
     <div id="nav-guest"><button class="btn-nav" onclick="openAuth()">Bejelentkezés</button></div>
@@ -480,6 +478,7 @@ footer a{color:var(--red);text-decoration:none;}
           <div class="udlabel" id="udlbl"></div>
           <div class="uddiv"></div>
           <button class="udi" onclick="openProfile();toggleDrop(true)">👤 Profilom</button>
+          <button class="udi" onclick="location.href='keszito?id='+CU.id">🧩 Nyilvános profilom</button>
           <button class="udi" onclick="showPremium();toggleDrop(true)">✨ Premium</button>
           <button class="udi" onclick="openReferral();toggleDrop(true)">🎁 Hívj meg barátokat</button>
           <button class="udi" id="admin-menu-item" style="display:none" onclick="openAdmin();toggleDrop(true)">🔐 Admin</button>
@@ -491,6 +490,7 @@ footer a{color:var(--red);text-decoration:none;}
     </div>
     <a href="https://www.facebook.com/profile.php?id=61566558176381" target="_blank" class="hmob" style="color:var(--red)">Facebook</a>
   </div>
+  <a class="nav-bell" id="nav-bell" href="ertesitesek" aria-label="Értesítések" style="display:none">🔔<b id="bell-n" style="display:none"></b></a>
   <button class="nav-burger" id="navBurger" aria-label="Menü megnyitása"><span></span><span></span><span></span></button>
 </nav>
 
@@ -503,7 +503,7 @@ footer a{color:var(--red);text-decoration:none;}
     <a class="mnav-link" href="iqteszt">IQ teszt</a>
     <a class="mnav-link" href="ivos">Ivós kvíz</a>
     <a class="mnav-link" data-go="napi-kviz">Napi kvíz</a>
-    <a class="mnav-link" href="kozossegi">Közösségi kvízek</a>
+    <a class="mnav-link" href="kozossegi">Közösség</a>
     <a class="mnav-link" href="kvizkeszito" style="color:var(--red)">＋ Készíts saját kvízt</a>
     <a class="mnav-link" href="konyv">Könyv</a>
     <a class="mnav-link" data-go="rangsor">Rangsor</a>
@@ -548,17 +548,24 @@ footer a{color:var(--red);text-decoration:none;}
   </div>
 </div>
 
-<!-- KÖZÖSSÉGI KVÍZEK -->
+<!-- KÖZÖSSÉG -->
 <div class="sw" style="padding-bottom:0;">
+  <div id="strip" style="display:none;margin-bottom:2rem;">
+    <div class="uq-head" style="margin-bottom:1.2rem;">
+      <div><div class="slbl">Kvíz közösség</div><h2 class="stit">Felkapott kvízek</h2></div>
+      <a class="btn-o" href="kozossegi">Összes megnézése →</a>
+    </div>
+    <div class="strip" id="strip-l"></div>
+  </div>
   <div class="create-banner">
     <div class="cb-ic" aria-hidden="true">✏️</div>
     <div class="cb-t">
       <h2>Készíts saját kvízt!</h2>
-      <p>Írj kérdéseket, tegyél hozzá képeket, és játsszák mások is. Kedvelheted és kommentelheted a többiek kvízeit is.</p>
+      <p>Írj kérdéseket, tegyél hozzá képeket, és gyűjts követőket! Mások játszhatják, kedvelhetik és megoszthatják.</p>
     </div>
     <div class="cb-b">
       <a class="btn-create" href="kvizkeszito">＋ Kvíz készítése</a>
-      <a class="btn-o" href="kozossegi">Közösségi kvízek</a>
+      <a class="btn-o" href="kozossegi">Közösség</a>
     </div>
   </div>
 </div>
@@ -844,6 +851,7 @@ footer a{color:var(--red);text-decoration:none;}
       <span>🔔 Napi kvíz értesítés a böngészőben<br><small style="color:var(--text-dim);">Minden nap 17:00-kor szólunk</small></span>
       <input type="checkbox" id="prof-push" style="cursor:pointer;accent-color:var(--red);width:18px;height:18px;" onchange="togglePush(this.checked)">
     </label>
+    <a class="btn-o" style="display:block;text-align:center;margin-bottom:0.7rem" href="ertesitesek#beallitasok">🔔 Közösségi értesítések beállítása</a>
     <button class="btn-p" style="width:100%" onclick="closePov()">Bezár</button>
   </div>
 </div>
@@ -1171,17 +1179,18 @@ footer a{color:var(--red);text-decoration:none;}
   <div class="mbox" style="max-width:520px;max-height:88vh;">
     <button class="mcl" onclick="closeFriends()">×</button>
     <div class="mtit">👥 Barátok</div>
+    <div class="msub" style="margin-bottom:1rem;">Ha kölcsönösen követitek egymást, barátok lesztek: cseveghettek és párbajozhattok.</div>
     <div class="friends-tabs">
       <button class="friends-tab active" onclick="friendsTab('list',this)">Barátaim</button>
-      <button class="friends-tab" onclick="friendsTab('requests',this)">Kérelmek<span class="badge-count" id="req-badge" style="display:none">0</span></button>
+      <button class="friends-tab" onclick="friendsTab('following',this)">Követettek</button>
+      <button class="friends-tab" onclick="friendsTab('followers',this)">Követők</button>
       <button class="friends-tab" onclick="friendsTab('search',this)">Keresés</button>
     </div>
     <div id="friends-list-tab">
       <div id="friends-list"><div class="lbempty">Töltés...</div></div>
     </div>
-    <div id="friends-requests-tab" style="display:none">
-      <div id="friends-requests"><div class="lbempty">Töltés...</div></div>
-    </div>
+    <div id="friends-following-tab" style="display:none"><div id="friends-following"><div class="lbempty">Töltés...</div></div></div>
+    <div id="friends-followers-tab" style="display:none"><div id="friends-followers"><div class="lbempty">Töltés...</div></div></div>
     <div id="friends-search-tab" style="display:none">
       <div style="display:flex;gap:0.5rem;margin-bottom:1rem;">
         <input class="finp" type="text" id="friend-search-input" placeholder="Felhasználónév keresése..." style="flex:1;" onkeydown="if(event.key==='Enter')searchUsers()">
@@ -1402,7 +1411,7 @@ async function init(){
 
   // ELŐSZÖR a session ellenőrzés — hogy a bejelentkezett user azonnal látsszon
   const{data:{session}}=await sb.auth.getSession();
-  if(session?.user){CU=session.user;claimLocalDataFor(CU.id);await loadP();navUser();loadLB();loadPC();renderTopics();checkFriendRequests();loadReferralStats();checkPremiumGift();loadUnreadCount();subscribeInbox();checkQuizNotices();withOneSignal(os=>os.login(CU.id));}
+  if(session?.user){CU=session.user;claimLocalDataFor(CU.id);await loadP();navUser();loadLB();loadPC();renderTopics();loadReferralStats();checkPremiumGift();loadUnreadCount();subscribeInbox();checkQuizNotices();withOneSignal(os=>os.login(CU.id));}
   else{claimLocalDataFor('guest');navGuest();loadLB();loadPC();}
   checkPaymentRedirect();
   captureReferralCode();
@@ -1449,22 +1458,30 @@ async function init(){
         document.getElementById('dqa').style.display='block';document.getElementById('dqr').className='qr';dLoad();
         renderStreak();
       }
-      checkFriendRequests();loadUnreadCount();subscribeInbox();
+      loadUnreadCount();subscribeInbox();checkQuizNotices();
     }
-    else if(event==='SIGNED_OUT'){CU=null;CP=null;resetLocalPlayData();localStorage.setItem('qh_owner','guest');navGuest();renderStreak();renderTopics();loadLB();unsubscribeInbox();unreadMsgCount=0;pendingReqCount=0;renderNavBadge();withOneSignal(os=>os.logout());}
+    else if(event==='SIGNED_OUT'){CU=null;CP=null;resetLocalPlayData();localStorage.setItem('qh_owner','guest');navGuest();renderStreak();renderTopics();loadLB();unsubscribeInbox();unreadMsgCount=0;renderNavBadge();withOneSignal(os=>os.logout());}
   });
 }
 
-// Közösségi kvízek értesítései: új döntés a saját kvízről, adminnak nyitott ügyek.
+// Harang: olvasatlan értesítések. Adminnak a nyitott fellebbezések és jelentések is.
 async function checkQuizNotices(){
-  const{data:n}=await sb.rpc('my_quiz_notices');
-  if(!n)return;
-  const dot=document.getElementById('nav-quiz-dot');
-  dot.textContent=n.decisions;dot.style.display=n.decisions?'':'none';
-  if(n.decisions)toast('Megszületett a döntés a kvízedről! Nézd meg a Közösségi oldalon.','ok');
-  const open=n.appeals+n.reports;
+  if(!CU)return;
+  const[{data:unread},{data:n}]=await Promise.all([sb.rpc('unread_notifications'),sb.rpc('my_quiz_notices')]);
+  const b=document.getElementById('bell-n');
+  b.textContent=unread>9?'9+':unread||'';b.style.display=unread?'':'none';
+  document.getElementById('nav-bell').setAttribute('aria-label',unread?unread+' új értesítés':'Értesítések');
+  const open=n?n.appeals+n.reports:0;
   document.getElementById('admin-menu-item').textContent='🔐 Admin'+(open?` (${open})`:'');
   document.getElementById('adm-quiz-count').textContent=open?` (${n.appeals} fellebbezés, ${n.reports} jelentés)`:'';
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkQuizNotices();});
+// Felkapott közösségi kvízek a főoldalon. Hiba vagy üres lista esetén a sáv rejtve marad.
+async function loadStrip(){
+  const{data}=await sb.rpc('quiz_feed',{p_tab:'felkapott',p_limit:8});
+  if(!data?.length)return;
+  document.getElementById('strip-l').innerHTML=data.map(QC.card).join('');
+  document.getElementById('strip').style.display='';
 }
 // Kedvelésért, kommentért, kitöltésért kapott pontok (a meccspontokon felül).
 async function activityPoints(userId){
@@ -1487,6 +1504,7 @@ async function loadP(){
 function navUser(){
   document.getElementById('nav-guest').style.display='none';
   document.getElementById('nav-user').style.display='flex';
+  document.getElementById('nav-bell').style.display='';
   const n=CP?.username||CU.email.split('@')[0];
   document.getElementById('nava').textContent=n.slice(0,2).toUpperCase();
   document.getElementById('navu').textContent=n;
@@ -1510,7 +1528,7 @@ function navUser(){
   }
   syncMobileNav();
 }
-function navGuest(){document.getElementById('nav-guest').style.display='flex';document.getElementById('nav-user').style.display='none';syncMobileNav();}
+function navGuest(){document.getElementById('nav-guest').style.display='flex';document.getElementById('nav-user').style.display='none';document.getElementById('nav-bell').style.display='none';syncMobileNav();}
 
 // ── MOBIL MENÜ ───────────────────────────────────────────────────────────────
 function openMnav(){document.getElementById('navBurger').classList.add('open');document.getElementById('mnav').classList.add('show');document.getElementById('navBackdrop').classList.add('show');document.body.style.overflow='hidden';}
@@ -1525,6 +1543,8 @@ function syncMobileNav(){
       '</div><div class="mnav-uname">'+escapeHtml(n)+(isPremium()?' <span style="color:var(--gold)">✨</span>':'')+'</div></div>';
     acts.innerHTML='<div class="mnav-sep"></div>'+
       '<button class="mnav-link" data-act="profil">👤 Profilom</button>'+
+      '<a class="mnav-link" href="keszito?id='+CU.id+'">🧩 Nyilvános profilom</a>'+
+      '<a class="mnav-link" href="ertesitesek">🔔 Értesítések</a>'+
       '<button class="mnav-link" data-act="premium">✨ Premium</button>'+
       '<button class="mnav-link" data-act="referral">🎁 Hívj meg barátokat</button>'+
       '<button class="mnav-link" data-act="friends">👥 Barátok</button>'+
@@ -1778,7 +1798,7 @@ async function openProfile(){
   const remCb=document.getElementById('prof-reminders');
   if(remCb)remCb.checked=CP?.email_reminders===true;
   // Böngésző-push kapcsoló: az aktuális eszköz feliratkozási állapotát tükrözi.
-  withOneSignal(os=>{const pc=document.getElementById('prof-push');if(pc)pc.checked=!!os.User.PushSubscription.optedIn;});
+  QHPush.dailyOn().then(on=>{document.getElementById('prof-push').checked=on;}).catch(()=>{});
   try{
     const{data}=await sb.from('scores').select('topic,points').eq('user_id',CU.id);
     const extra=await activityPoints(CU.id);
@@ -2979,28 +2999,21 @@ async function toggleReminders(enabled){
   toast(enabled?'Emlékeztetők bekapcsolva 📧':'Emlékeztetők kikapcsolva','ok');
 }
 
-// Böngésző-push a napi kvízről (OneSignal). Csak bejelentkezve; a feliratkozás eszközönként külön.
+// Böngésző-push a napi kvízről. Csak bejelentkezve; a feliratkozás eszközönként külön.
 async function togglePush(enabled){
   const cb=document.getElementById('prof-push');
-  if(!CU){if(cb)cb.checked=false;toast('Előbb jelentkezz be a push értesítéshez.','err');return;}
-  if(!window.QH_ONESIGNAL_APP_ID){if(cb)cb.checked=false;toast('A push értesítés még nincs beállítva.','err');return;}
-  withOneSignal(async(OneSignal)=>{
-    try{
-      if(enabled){
-        // Böngésző engedélykérés → feliratkozás → cimke, hogy a napi küldés célozni tudja.
-        await OneSignal.Notifications.requestPermission();
-        if(OneSignal.Notifications.permission!==true){if(cb)cb.checked=false;toast('Az értesítés engedélyezése nélkül nem tudunk szólni.','err');return;}
-        await OneSignal.User.PushSubscription.optIn();
-        await OneSignal.login(CU.id);
-        OneSignal.User.addTag('daily_quiz','on');
-        toast('Napi kvíz értesítés bekapcsolva 🔔','ok');
-      }else{
-        await OneSignal.User.PushSubscription.optOut();
-        OneSignal.User.addTag('daily_quiz','off');
-        toast('Napi kvíz értesítés kikapcsolva','ok');
-      }
-    }catch(e){if(cb)cb.checked=!enabled;toast('Nem sikerült módosítani az értesítést.','err');}
-  });
+  if(!CU){cb.checked=false;toast('Előbb jelentkezz be a push értesítéshez.','err');return;}
+  cb.disabled=true;
+  try{
+    if(enabled)await QHPush.enable(CU.id,true);
+    else{
+      // Ha a követett készítőkről is kér push-t, a feliratkozás megmarad.
+      const{data}=await sb.from('notification_settings').select('push_quiz').eq('user_id',CU.id).maybeSingle();
+      await QHPush.disableDaily(data?.push_quiz===true);
+    }
+    toast(enabled?'Napi kvíz értesítés bekapcsolva 🔔':'Napi kvíz értesítés kikapcsolva','ok');
+  }catch(e){cb.checked=!enabled;toast(e.message,'err');}
+  cb.disabled=false;
 }
 
 // A védett API-khoz a bejelentkezett munkamenet access tokenjét küldjük –
@@ -3216,7 +3229,6 @@ function openFriends(){
   document.getElementById('friendsov').classList.add('show');
   friendsTab('list',document.querySelector('.friends-tab'));
   loadFriends();
-  loadRequests();
   markInboxSeen(); // a badge üzenet-részét megtekintettnek jelöljük
 }
 function closeFriends(){document.getElementById('friendsov').classList.remove('show');}
@@ -3225,16 +3237,17 @@ function friendsTab(tab,el){
   document.querySelectorAll('.friends-tab').forEach(t=>t.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('friends-list-tab').style.display=tab==='list'?'block':'none';
-  document.getElementById('friends-requests-tab').style.display=tab==='requests'?'block':'none';
+  document.getElementById('friends-following-tab').style.display=tab==='following'?'block':'none';
+  document.getElementById('friends-followers-tab').style.display=tab==='followers'?'block':'none';
   document.getElementById('friends-search-tab').style.display=tab==='search'?'block':'none';
   if(tab==='list')loadFriends();
-  if(tab==='requests')loadRequests();
+  if(tab==='following'||tab==='followers')loadFollows(tab);
 }
 
 async function loadFriends(){
   const{data}=await sb.from('friendships').select('*').eq('status','accepted');
   const el=document.getElementById('friends-list');
-  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. Keress játékosokat!</div>';return;}
+  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. Kövess valakit, és ha visszakövet, barátok lesztek!</div>';return;}
   // Get friend profiles
   const friendIds=data.map(f=>f.requester_id===CU.id?f.addressee_id:f.requester_id);
   const{data:profiles}=await sb.from('profiles').select('id,username,avatar_color,is_premium,is_owner').in('id',friendIds);
@@ -3250,72 +3263,52 @@ async function loadFriends(){
     </div>`).join('');
 }
 
-async function loadRequests(){
-  const{data}=await sb.from('friendships').select('*').eq('addressee_id',CU.id).eq('status','pending');
-  const el=document.getElementById('friends-requests');
-  const badge=document.getElementById('req-badge');
-  if(!data||!data.length){
-    el.innerHTML='<div class="lbempty">Nincsenek függőben lévő kérelmek.</div>';
-    badge.style.display='none';
-    pendingReqCount=0;renderNavBadge();
-    return;
-  }
-  badge.style.display='flex';badge.textContent=data.length;
-  pendingReqCount=data.length;renderNavBadge();
-  const reqIds=data.map(f=>f.requester_id);
-  const{data:profiles}=await sb.from('profiles').select('id,username,avatar_color').in('id',reqIds);
-  const pmap={};(profiles||[]).forEach(p=>pmap[p.id]=p);
-  el.innerHTML=data.map(f=>{
-    const p=pmap[f.requester_id];if(!p)return'';
-    return `<div class="friend-row">
-      <div class="friend-av" style="background:${safeColor(p.avatar_color)}">${escapeHtml(p.username.slice(0,2).toUpperCase())}</div>
-      <div class="friend-info"><div class="friend-name">${escapeHtml(p.username)}</div><div class="friend-meta">Barátnak jelölt</div></div>
-      <div style="display:flex;gap:0.4rem;">
-        <button class="friend-btn fb-accept" onclick="respondRequest(${f.id},'accepted')">Elfogad</button>
-        <button class="friend-btn fb-decline" onclick="respondRequest(${f.id},'declined')">Elutasít</button>
-      </div>
+// Kit követek, és ki követ engem: { azonosító: {me, them} }
+async function followMap(){
+  const{data}=await sb.from('follows').select('follower_id,followed_id').order('created_at',{ascending:false}).limit(1000);
+  const m=new Map();
+  (data||[]).forEach(f=>{
+    const mine=f.follower_id===CU.id,id=mine?f.followed_id:f.follower_id,r=m.get(id)||{};
+    r[mine?'me':'them']=true;m.set(id,r);
+  });
+  return m;
+}
+function followButton(id,rel){
+  const on=!!rel?.me,fr=on&&rel.them;
+  return `<button class="friend-btn ${on?'fb-pending':'fb-add'}" data-follow="${id}" data-on="${on?1:''}" data-friend="${fr?1:''}" onclick="toggleFollow(this)">${fr?'✓ Barát':on?'✓ Követed':rel?.them?'+ Visszakövetés':'+ Követés'}</button>`;
+}
+function userRow(p,rel){
+  return `<div class="search-result">
+      <div class="friend-av" style="background:${safeColor(p.avatar_color)}" onclick="viewProfile('${p.id}')">${escapeHtml(p.username.slice(0,2).toUpperCase())}</div>
+      <div class="friend-info" onclick="viewProfile('${p.id}')"><div class="friend-name">${escapeHtml(p.username)}${ownerBadge(p)}${p.is_premium?' ✨':''}</div></div>
+      ${followButton(p.id,rel)}
     </div>`;
-  }).join('');
 }
-
-async function respondRequest(id,status){
-  if(status==='accepted'){
-    await sb.from('friendships').update({status:'accepted'}).eq('id',id);
-    toast('Barátkérelem elfogadva! 🎉','ok');
-  } else {
-    await sb.from('friendships').delete().eq('id',id);
-    toast('Kérelem elutasítva.','info');
-  }
-  loadRequests();loadFriends();
+async function loadFollows(tab){
+  const el=document.getElementById('friends-'+tab),m=await followMap();
+  const ids=[...m].filter(([,r])=>tab==='following'?r.me:r.them).map(([id])=>id).slice(0,200);
+  if(!ids.length){el.innerHTML=`<div class="lbempty">${tab==='following'?'Még nem követsz senkit.':'Még nincs követőd. Készíts egy jó kvízt!'}</div>`;return;}
+  const{data}=await sb.from('profiles').select('id,username,avatar_color,is_premium,is_owner').in('id',ids);
+  const by=new Map((data||[]).map(p=>[p.id,p]));
+  el.innerHTML=ids.filter(id=>by.has(id)).map(id=>userRow(by.get(id),m.get(id))).join('');
 }
-
 async function searchUsers(){
   const q=document.getElementById('friend-search-input').value.trim();
   if(!q){return;}
-  const{data}=await sb.from('profiles').select('id,username,avatar_color,is_premium,is_owner').ilike('username','%'+q+'%').neq('id',CU.id).limit(20);
-  const el=document.getElementById('friends-search-results');
-  if(!data||!data.length){el.innerHTML='<div class="lbempty">Nincs találat.</div>';return;}
-  // Check existing friendships
-  const{data:existing}=await sb.from('friendships').select('*');
-  el.innerHTML=data.map(p=>{
-    const rel=(existing||[]).find(f=>(f.requester_id===CU.id&&f.addressee_id===p.id)||(f.addressee_id===CU.id&&f.requester_id===p.id));
-    let btn;
-    if(rel&&rel.status==='accepted')btn='<button class="friend-btn fb-pending">✓ Barát</button>';
-    else if(rel&&rel.status==='pending')btn='<button class="friend-btn fb-pending">Függőben</button>';
-    else btn=`<button class="friend-btn fb-add" onclick="addFriend('${p.id}',this)">+ Bejelölés</button>`;
-    return `<div class="search-result">
-      <div class="friend-av" style="background:${safeColor(p.avatar_color)}" onclick="viewProfile('${p.id}')">${escapeHtml(p.username.slice(0,2).toUpperCase())}</div>
-      <div class="friend-info" onclick="viewProfile('${p.id}')"><div class="friend-name">${escapeHtml(p.username)}${ownerBadge(p)}${p.is_premium?' ✨':''}</div></div>
-      ${btn}
-    </div>`;
-  }).join('');
+  const[{data},m]=await Promise.all([sb.from('profiles').select('id,username,avatar_color,is_premium,is_owner').ilike('username','%'+q.replace(/[\\%_]/g,'\\$&')+'%').neq('id',CU.id).limit(20),followMap()]);
+  document.getElementById('friends-search-results').innerHTML=(data||[]).map(p=>userRow(p,m.get(p.id))).join('')||'<div class="lbempty">Nincs találat.</div>';
 }
-
-async function addFriend(id,btn){
-  const{error}=await sb.from('friendships').insert({requester_id:CU.id,addressee_id:id,status:'pending'});
-  if(error){toast('Hiba: '+error.message,'err');return;}
-  if(btn){btn.outerHTML='<button class="friend-btn fb-pending">Függőben</button>';}
-  toast('Barátkérelem elküldve!','ok');
+async function toggleFollow(btn){
+  const id=btn.dataset.follow,on=!btn.dataset.on;
+  if(!on&&btn.dataset.friend&&!confirm('Ha kiköveted, a barátság is megszűnik, és nem tudtok egymásnak üzenni. Folytatod?'))return;
+  btn.disabled=true;
+  const{data,error}=await sb.rpc('set_follow',{p_user:id,p_follow:on});
+  btn.disabled=false;
+  if(error||data?.error){toast(data?.error==='rate'?'Mára elérted a követések határát.':'Nem sikerült. Próbáld újra!','err');return;}
+  const m=await followMap();
+  if(btn.classList.contains('pv-follow'))await viewProfile(id); // a Csevegés gomb is változhat
+  else document.querySelectorAll('[data-follow="'+id+'"]').forEach(b=>b.outerHTML=followButton(id,m.get(id)));
+  toast(data.friend?'Kölcsönösen követitek egymást: barátok lettetek! 🎉':on?'Követed! Szólunk, ha új kvízt készít. 🔔':'Már nem követed.','ok');
 }
 
 async function viewProfile(id){
@@ -3335,17 +3328,11 @@ async function viewProfile(id){
     <div class="stat-card"><span class="stat-card-num">${games}</span><span class="stat-card-lbl">Játszott kvíz</span></div>`;
   // Action button (add friend / chat / already friend)
   const actEl=document.getElementById('pv-actions');
-  if(id===CU.id){actEl.innerHTML='';}
+  if(id===CU?.id){actEl.innerHTML='';}
   else{
-    const{data:existing}=await sb.from('friendships').select('*');
-    const rel=(existing||[]).find(f=>(f.requester_id===CU.id&&f.addressee_id===id)||(f.addressee_id===CU.id&&f.requester_id===id));
-    if(rel&&rel.status==='accepted'){
-      actEl.innerHTML=`<button class="btn-p" style="width:100%" onclick="closePV();openChat('${id}','${escapeHtml(p.username.replace(/['"<>\\]/g,''))}','${safeColor(p.avatar_color)}')">💬 Csevegés</button>`;
-    } else if(rel&&rel.status==='pending'){
-      actEl.innerHTML='<button class="btn-o" style="width:100%" disabled>Kérelem függőben</button>';
-    } else {
-      actEl.innerHTML=`<button class="btn-p" style="width:100%" onclick="addFriend('${id}');closePV();">+ Barátnak jelölés</button>`;
-    }
+    const rel=CU?(await followMap()).get(id):null;
+    actEl.innerHTML=(CU?(rel?.me&&rel.them?`<button class="btn-p" style="width:100%;margin-bottom:0.6rem" onclick="closePV();openChat('${id}','${escapeHtml(p.username.replace(/['"<>\\]/g,''))}','${safeColor(p.avatar_color)}')">💬 Csevegés</button>`:'')+followButton(id,rel).replace('friend-btn','friend-btn pv-follow'):'')
+      +`<a class="btn-o" style="display:block;text-align:center;margin-top:0.6rem" href="keszito?id=${id}">🧩 Kvízei és profilja</a>`;
   }
   document.getElementById('pvov').classList.add('show');
 }
@@ -3452,9 +3439,8 @@ function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'
 function safeColor(c){return /^#[0-9a-fA-F]{3,8}$/.test(c||'')?c:'#e8192c';}
 
 // ── ÉRTESÍTÉSEK: bejövő üzenetek + párbaj meghívók ────────────────────────────
-// A nav "Barátok" gombján megjelenő piros badge két forrásból táplálkozik:
-// a függőben lévő barátkérelmek és az olvasatlan üzenetek/meghívók számából.
-let inboxChannel=null,unreadMsgCount=0,pendingReqCount=0,pendingInviteCode=null;
+// A nav "Barátok" gombján megjelenő piros badge az olvasatlan üzenetek/meghívók száma.
+let inboxChannel=null,unreadMsgCount=0,pendingInviteCode=null;
 const INBOX_SEEN_KEY='qh_inbox_seen';
 
 function renderNavBadge(){
@@ -3462,7 +3448,7 @@ function renderNavBadge(){
   const dot=document.getElementById('friends-dot');
   if(dot)dot.style.display='none'; // a numerikus badge váltja le a régi pontot
   if(!badge)return;
-  const total=(unreadMsgCount||0)+(pendingReqCount||0);
+  const total=unreadMsgCount||0;
   if(total>0){
     badge.textContent=total>9?'9+':String(total);
     if(badge.style.display==='none'){badge.classList.remove('pop');void badge.offsetWidth;badge.classList.add('pop');}
@@ -3567,15 +3553,6 @@ function acceptIvosInvite(){
   if(code)location.href='/ivos?join='+code;
 }
 
-// Check for pending requests on load (nav badge)
-async function checkFriendRequests(){
-  if(!CU){pendingReqCount=0;renderNavBadge();return;}
-  const{data}=await sb.from('friendships').select('id').eq('addressee_id',CU.id).eq('status','pending');
-  pendingReqCount=(data&&data.length)?data.length:0;
-  renderNavBadge();
-}
-
-
 const CHAT_EMOJIS=['😀','😂','🤣','😊','😍','🥰','😎','🤔','😅','😉','🙃','😋','😛','🤩','🥳','😇','🤗','🤭','😴','😢','😭','😤','😡','🥺','😱','🤯','😬','🙄','😏','💀','👀','🔥','💯','✨','🎉','❤️','💔','👍','👎','👏','🙏','💪','🤝','👋','🤙','🧠','🏆','🎯','⚡','💡','🎮','🍀','💩','😈','🤡'];
 
 function toggleEmojiPicker(){
@@ -3604,7 +3581,7 @@ async function openInviteFriends(){
   el.innerHTML='<div class="lbempty">Töltés...</div>';
   // Load accepted friends
   const{data}=await sb.from('friendships').select('*').eq('status','accepted');
-  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. Adj hozzá barátokat a 👥 menüből!</div>';return;}
+  if(!data||!data.length){el.innerHTML='<div class="lbempty">Még nincsenek barátaid. Kövess valakit, és ha visszakövet, barátok lesztek!</div>';return;}
   const friendIds=data.map(f=>f.requester_id===CU.id?f.addressee_id:f.requester_id);
   const{data:profiles}=await sb.from('profiles').select('id,username,avatar_color,is_premium,is_owner').in('id',friendIds);
   el.innerHTML=(profiles||[]).map(p=>`
@@ -3737,6 +3714,11 @@ function toast(msg,type='ok'){const t=document.getElementById('tst');t.textConte
 function goTo(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth'});}
 
 init();
+
+// A közösségi kártyák közös kódja (js/community.js) a QH felületet várja.
+window.QH={esc:escapeHtml,toast,get sb(){return sb;},get user(){return CU;}};
 </script>
+<script src="js/community.js"></script>
+<script>loadStrip().catch(()=>{});</script>
 </body>
 </html>

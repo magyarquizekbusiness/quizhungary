@@ -9,15 +9,18 @@
 // Titok: OPENAI_API_KEY (kötelező), OPENAI_MODEL (opcionális).
 // A hívót a függvény maga hitelesíti az Authorization fejléc tokenjéből.
 
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
-  buildRequest, formalIssues, imagePaths, isJpeg, parseResponse,
+  buildRequest, CATEGORIES, formalIssues, imagePaths, isJpeg, parseResponse,
   type LoadedImage, type Quiz, type Verdict,
 } from './logic.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+const SITE = Deno.env.get('SITE_URL') || 'https://quizhungary.com';
 const PRIVATE = 'quiz-uploads', PUBLIC = 'quiz-images';
 
 const CORS = {
@@ -76,9 +79,23 @@ async function finish(quiz: Quiz, from: string[], kind: string, v: Verdict): Pro
   const { data, error } = await db.rpc('finish_quiz_review', {
     p_quiz: quiz.id, p_from: from, p_version: quiz.updated_at, p_kind: kind,
     p_approved: v.approved, p_message: v.message, p_issues: v.issues,
+    p_category: v.approved ? v.category ?? null : null,
   });
   if (error) throw new Error('finish_quiz_review: ' + error.message);
+  if (data === true && v.approved) EdgeRuntime.waitUntil(announce(quiz.id));
   return data === true;
+}
+
+// Push a követőknek. A küldés a weboldal szerverén van (ott vannak a OneSignal kulcsok);
+// hitelesítés nem kell, mert az adatbázis kvízenként egyszer ad ki címzettlistát.
+async function announce(quizId: string) {
+  try {
+    const res = await fetch(`${SITE}/api/social`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quiz_id: quizId }), signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) console.error('push', quizId, res.status, (await res.text()).slice(0, 300));
+  } catch (e) { console.error('push', quizId, e); }
 }
 
 async function submit(quizId: string, userId: string) {
@@ -106,7 +123,11 @@ async function submit(quizId: string, userId: string) {
     };
   }
   if (!(await finish(quiz, ['reviewing'], kind, verdict))) return json({ error: 'locked' }, 409);
-  return json({ status: verdict.approved ? 'published' : 'rejected', kind, message: verdict.message, issues: verdict.issues });
+  const moved = verdict.approved && verdict.category && verdict.category !== quiz.category;
+  return json({
+    status: verdict.approved ? 'published' : 'rejected', kind, message: verdict.message, issues: verdict.issues,
+    ...(moved ? { category: CATEGORIES[verdict.category!] } : {}),
+  });
 }
 
 async function reopen(quizId: string, userId: string) {

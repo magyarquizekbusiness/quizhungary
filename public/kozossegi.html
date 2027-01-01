@@ -12,7 +12,7 @@
   gtag('config', 'G-E2GFDCPQKZ');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Közösségi kvízek – Játssz és készíts saját kvízt | QuizHungary</title>
+<title>Közösség – Játssz, kövess és készíts saját kvízt | QuizHungary</title>
 <meta name="description" content="Játssz a QuizHungary közösségének kvízeivel, vagy készítsd el a sajátodat képekkel! Kedveld, kommenteld és oszd meg a legjobbakat.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://quizhungary.com/kozossegi">
@@ -40,7 +40,7 @@
   <div class="nav-links">
     <a href="/" class="hmob">Főoldal</a>
     <a href="kategoriak">Kategóriák</a>
-    <a href="kozossegi" style="color:var(--red)">Közösségi kvízek</a>
+    <a href="kozossegi" style="color:var(--red)">Közösség</a>
     <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
     <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
       <div class="nav-avatar" id="nava">?</div>
@@ -52,25 +52,31 @@
 <div class="sw">
   <div class="uq-head">
     <div>
-      <div class="slbl">A játékosok kvízei</div>
-      <h1 class="stit">Közösségi kvízek</h1>
-      <p class="ssub">Játssz mások kvízeivel, vagy készítsd el a sajátodat! Ha kedvelsz, kommentelsz vagy végigjátszol egy kvízt, kvízenként egyszer pontot kapsz a ranglistára.</p>
+      <div class="slbl">Kvíz közösség</div>
+      <h1 class="stit">Közösség</h1>
+      <p class="ssub">Játssz mások kvízeivel, kövesd a kedvenc készítőidet, és oszd meg a sajátodat!</p>
     </div>
     <a class="btn-create" href="kvizkeszito">＋ Készíts saját kvízt</a>
   </div>
   <div class="uq-tabs">
+    <button class="uq-tab" data-tab="neked">Neked</button>
+    <button class="uq-tab" data-tab="kovetett">Követett</button>
+    <button class="uq-tab" data-tab="felkapott">Felkapott</button>
     <button class="uq-tab" data-tab="uj">Legújabb</button>
-    <button class="uq-tab" data-tab="top">Legnépszerűbb</button>
-    <button class="uq-tab" data-tab="sajat">Saját kvízeim<span class="uq-dot" id="my-dot" style="display:none"></span></button>
-    <input class="finp uq-search" id="search" type="search" maxlength="60" placeholder="Keresés cím alapján…" aria-label="Keresés cím alapján">
+    <button class="uq-tab" data-tab="mentett">Mentett</button>
+    <button class="uq-tab" data-tab="sajat">Saját kvízeim</button>
   </div>
-  <div id="list"></div>
-  <div style="text-align:center;margin-top:2rem;"><button class="btn-o" id="more" style="display:none">Továbbiak</button></div>
+  <div id="feed-view" class="feed-wrap">
+    <main style="min-width:0"><input class="finp uq-search" id="search" type="search" maxlength="60" placeholder="Kvíz vagy készítő keresése…" aria-label="Kvíz vagy készítő keresése">
+      <div class="chips" id="chips" role="group" aria-label="Kategóriák"></div><div id="feed"></div></main>
+    <aside class="feed-side"><div class="side-box" id="side" style="display:none"><h2>Kit érdemes követni?</h2><div id="side-cr"></div></div></aside>
+  </div>
+  <div id="list" style="display:none"></div>
 </div>
 
 <footer>
   <span class="flogo"><span>QUIZ</span>HUNGARY</span>
-  <p><a href="kozossegi">Közösségi kvízek</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+  <p><a href="kozossegi">Közösség</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
 </footer>
 
 <div class="toast" id="tst" role="status"></div>
@@ -78,41 +84,48 @@
 <script src="js/qh.js"></script>
 <script src="js/community.js"></script>
 <script>
-const PAGE=24,list=document.getElementById('list'),more=document.getElementById('more'),search=document.getElementById('search');
-let tab='uj',from=0,req=0;
+const $=id=>document.getElementById(id),list=$('list'),search=$('search');
+const TABS=['neked','kovetett','felkapott','uj','mentett','sajat'];
+let tab='neked',kat=null,req=0;
 
 function empty(text,btn){return `<div class="uq-empty">${text}${btn?'<br><a class="btn-create" href="kvizkeszito">＋ Készíts saját kvízt</a>':''}</div>`;}
+const loginBox=t=>`<div class="uq-empty">${t}<br><a class="btn-p" href="/#login">Bejelentkezés</a></div>`;
 
-async function loadPublic(reset){
-  const my=++req;
-  if(reset){from=0;list.className='uq-grid';list.innerHTML='';}
-  const term=search.value.trim();
-  let q=QH.sb.from('user_quizzes').select('id,title,cover,question_count,like_count,comment_count,play_count,'+QC.AUTHOR).eq('status','published');
-  if(term)q=q.ilike('title','%'+term.replace(/[\\%_]/g,'\\$&')+'%');
-  if(tab==='top')q=q.order('like_count',{ascending:false}).order('play_count',{ascending:false});
-  const{data,error}=await q.order('published_at',{ascending:false}).order('id').range(from,from+PAGE);
-  if(my!==req)return; // közben másik fülre váltott
-  more.disabled=false;
-  if(error){more.style.display='none';list.innerHTML=empty('Nem sikerült betölteni a kvízeket. Próbáld újra később!');return;}
-  list.insertAdjacentHTML('beforeend',data.slice(0,PAGE).map(x=>QC.card(x,x.cover&&QC.publicUrl(x.cover))).join(''));
-  from+=PAGE;
-  more.style.display=data.length>PAGE?'':'none';
-  if(!list.children.length)list.innerHTML=term?empty('Nincs találat erre a címre.'):empty('Még nincs közösségi kvíz. Legyél te az első!',true);
+const feed=QC.feed($('feed'),{
+  params:()=>({p_tab:tab,p_category:kat,p_search:search.value.trim()||null}),
+  onCategory:c=>{setCat(c);scrollTo({top:0,behavior:'smooth'});},
+  empty:()=>{
+    if(search.value.trim()||kat)return empty('Nincs találat. Próbálj másik kategóriát vagy keresést!');
+    if(tab==='mentett')return empty('Még nem mentettél el kvízt. Koppints a 🔖 jelre annál, amelyikhez később visszatérnél!');
+    if(tab==='kovetett'){
+      setTimeout(async()=>{const el=$('sug');if(el&&!await QC.creators(el,8))el.innerHTML='';});
+      return '<div class="uq-empty">Itt azoknak a kvízeit látod, akiket követsz.<div id="sug" style="max-width:420px;margin:1.2rem auto 0"></div></div>';
+    }
+    return empty('Még nincs közösségi kvíz. Legyél te az első!',true);
+  }
+});
+function setCat(c){renderCats(c);feed.reset();}
+function renderCats(c){
+  kat=c;
+  $('chips').innerHTML=`<button class="chip ${kat?'':'on'}" data-cat="" aria-pressed="${!kat}">Mind</button>`+Object.entries(QC.CATS).map(([id,x])=>`<button class="chip ${kat===id?'on':''}" data-cat="${id}" aria-pressed="${kat===id}">${x[0]} ${x[1]}</button>`).join('');
+  $('chips').querySelector('.on').scrollIntoView({block:'nearest',inline:'center'});
+  const u=new URL(location.href);kat?u.searchParams.set('kat',kat):u.searchParams.delete('kat');history.replaceState(null,'',u);
 }
+$('chips').onclick=e=>{const b=e.target.closest('[data-cat]');if(b)setCat(b.dataset.cat||null);};
+$('side').onclick=e=>{const b=e.target.closest('[data-follow]');if(b)QC.toggleFollow(b);};
 
 let mine=[];
 async function loadMine(){
   const my=++req;
-  more.style.display='none';list.className='';list.innerHTML='';
-  if(!QH.user){list.innerHTML='<div class="uq-empty">A saját kvízeidhez jelentkezz be!<br><a class="btn-p" href="/#login">Bejelentkezés</a></div>';return;}
-  const{data,error}=await QH.sb.from('user_quizzes').select('id,title,status,question_count,like_count,comment_count,play_count,updated_at,submitted_at,quiz_reviews(id,kind,approved,message,issues,appeal_text,seen)').eq('author_id',QH.user.id).order('updated_at',{ascending:false});
+  list.innerHTML='';
+  if(!QH.user){list.innerHTML=loginBox('A saját kvízeidhez jelentkezz be!');return;}
+  const{data,error}=await QH.sb.from('user_quizzes').select('id,title,status,category,question_count,like_count,comment_count,play_count,updated_at,submitted_at,quiz_reviews(id,kind,approved,message,issues,appeal_text,seen)').eq('author_id',QH.user.id).order('updated_at',{ascending:false});
   if(my!==req)return;
   if(error){list.innerHTML=empty('Nem sikerült betölteni a kvízeidet. Próbáld újra később!');return;}
   mine=data;
   list.innerHTML=mine.map(myHtml).join('')||empty('Még nem készítettél kvízt.',true);
   if(mine.some(q=>q.quiz_reviews.some(r=>!r.seen))){
     QC.rpc('mark_quiz_reviews_seen').catch(()=>{});
-    document.getElementById('my-dot').style.display='none';
   }
 }
 function myHtml(q){
@@ -133,7 +146,7 @@ function myHtml(q){
     +(q.status==='rejected'&&rev?.kind==='error'?b('resubmit','Újrapróbálás'):'')+b('delete','Törlés');
   return `<div class="my-quiz" id="mq-${q.id}">
     <div class="my-top"><h3>${QH.esc(q.title)}</h3>${QC.statusBadge(q.status)}</div>
-    <div class="uq-meta"><span>❓ ${q.question_count}</span>${q.status==='published'?`<span>❤️ ${q.like_count}</span><span>💬 ${q.comment_count}</span><span>▶ ${q.play_count}</span>`:''}</div>
+    <div class="uq-meta"><span>${q.category?QC.cat(q.category)[0]+' '+QC.cat(q.category)[1]:'Nincs kategória'}</span><span>❓ ${q.question_count}</span>${q.status==='published'?`<span>❤️ ${q.like_count}</span><span>💬 ${q.comment_count}</span><span>▶ ${q.play_count}</span>`:''}</div>
     ${box}<div class="my-acts">${acts}</div></div>`;
 }
 
@@ -170,23 +183,24 @@ list.addEventListener('submit',async e=>{
 });
 
 function show(t){
-  tab=['uj','top','sajat'].includes(t)?t:'uj';
-  document.querySelectorAll('.uq-tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  search.style.display=tab==='sajat'?'none':'';
-  tab==='sajat'?loadMine():loadPublic(true);
+  tab=TABS.includes(t)?t:'neked';
+  document.querySelectorAll('.uq-tab').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab);});
+  const own=tab==='sajat',gate=!QH.user&&['kovetett','mentett'].includes(tab);
+  $('feed-view').style.display=own||gate?'none':'';list.style.display=own||gate?'':'none';
+  if(own)loadMine();
+  else if(gate)list.innerHTML=loginBox(tab==='mentett'?'A mentett kvízeidhez jelentkezz be!':'Jelentkezz be, és kövesd a kedvenc készítőidet!');
+  else feed.reset();
 }
 document.querySelectorAll('.uq-tab').forEach(b=>b.onclick=()=>{history.replaceState(null,'','#'+b.dataset.tab);show(b.dataset.tab);});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
-more.onclick=()=>{more.disabled=true;loadPublic(false);};
-let st;search.oninput=()=>{clearTimeout(st);st=setTimeout(()=>loadPublic(true),350);};
+let st;search.oninput=()=>{clearTimeout(st);st=setTimeout(()=>feed.reset(),350);};
 
 (async()=>{
   await QH.init();
-  if(QH.user)QC.rpc('my_quiz_notices').then(n=>{
-    const d=document.getElementById('my-dot');
-    if(n.decisions&&tab!=='sajat'){d.textContent=n.decisions;d.style.display='';}
-  }).catch(()=>{});
-  show(location.hash.slice(1));
+  const k=QH.qs('kat');kat=QC.CATS[k]?k:null;
+  tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'neked';
+  renderCats(kat);show(tab);
+  if(await QC.creators($('side-cr'),5))$('side').style.display='';
 })();
 </script>
 </body>

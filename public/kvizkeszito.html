@@ -31,7 +31,7 @@
   <div class="nav-links">
     <a href="/" class="hmob">Főoldal</a>
     <a href="kategoriak">Kategóriák</a>
-    <a href="kozossegi">Közösségi kvízek</a>
+    <a href="kozossegi">Közösség</a>
     <div id="nav-guest" style="display:none"><a href="/#login"><button class="btn-nav">Bejelentkezés</button></a></div>
     <div id="nav-user" style="display:none;align-items:center;gap:0.6rem;">
       <div class="nav-avatar" id="nava">?</div>
@@ -41,7 +41,7 @@
 </nav>
 
 <div class="sw"><div class="ed">
-  <div class="crumb"><a href="kozossegi">Közösségi kvízek</a><span>›</span><a href="kozossegi#sajat">Saját kvízeim</a></div>
+  <div class="crumb"><a href="kozossegi">Közösség</a><span>›</span><a href="kozossegi#sajat">Saját kvízeim</a></div>
   <h1 class="stit">Kvízkészítő</h1>
 
   <div id="gate" class="uq-empty" style="display:none">Kvízt készíteni ingyenes fiókkal lehet.<br><a class="btn-p" href="/#register">Regisztráció</a> <a class="btn-o" href="/#login">Bejelentkezés</a></div>
@@ -56,6 +56,8 @@
     <div class="ed-card" id="card-0">
       <label class="flbl" for="title" style="margin-top:0">A kvíz neve</label>
       <input class="finp" id="title" maxlength="80" placeholder="Pl. Mennyire ismered a Balatont?">
+      <label class="flbl" for="cat">Kategória</label>
+      <select class="finp" id="cat"><option value="">Válassz kategóriát…</option></select>
       <label class="flbl" for="desc">Leírás (nem kötelező)</label>
       <textarea class="finp" id="desc" maxlength="500" placeholder="Miről szól a kvíz?"></textarea>
       <span class="flbl">Készítette</span><div id="by"></div>
@@ -77,7 +79,7 @@
 
 <footer>
   <span class="flogo"><span>QUIZ</span>HUNGARY</span>
-  <p><a href="kozossegi">Közösségi kvízek</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
+  <p><a href="kozossegi">Közösség</a> · <a href="kategoriak">Kategóriák</a> · <a href="feltetelek">Felhasználási feltételek</a> · <a href="adatvedelem">Adatvédelem</a> · <a href="kapcsolat">Kapcsolat</a> · © 2026 QuizHungary</p>
 </footer>
 
 <div class="toast" id="tst" role="status"></div>
@@ -87,7 +89,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const blankQ=()=>({q:'',img:null,o:['','',''],a:0});
-let quizId=QH.qs('id'),quiz={title:'',description:'',cover:null,questions:[blankQ(),blankQ(),blankQ()]};
+let quizId=QH.qs('id'),quiz={title:'',description:'',category:null,cover:null,questions:[blankQ(),blankQ(),blankQ()]};
 let urls={},dirty=false,busy=false,imgTarget=null;
 
 function setDirty(){dirty=true;$('bar-msg').textContent='Nem mentett módosítások';}
@@ -126,6 +128,7 @@ ed.addEventListener('input',e=>{
   const d=e.target.dataset;
   if(e.target.id==='title')quiz.title=e.target.value;
   else if(e.target.id==='desc')quiz.description=e.target.value;
+  else if(e.target.id==='cat')quiz.category=e.target.value||null;
   else if(d.q!==undefined)quiz.questions[d.q].q=e.target.value;
   else if(d.o!==undefined)quiz.questions[d.o].o[d.j]=e.target.value;
   else if(d.a!==undefined)quiz.questions[d.a].a=Number(e.target.value);
@@ -173,6 +176,7 @@ function showIssues(issues){
 function check(){
   const out=[],add=(question,problem)=>out.push({question,problem});
   if(quiz.title.trim().length<3)add(0,'A kvíz neve legalább 3 karakter legyen.');
+  if(!quiz.category)add(0,'Válassz kategóriát!');
   if(quiz.questions.length<3)add(0,'Legalább 3 kérdés kell.');
   quiz.questions.forEach((q,i)=>{
     const o=q.o.map(x=>x.trim().toLowerCase());
@@ -184,7 +188,7 @@ function check(){
 }
 
 async function save(){
-  const r=await QC.rpc('save_quiz',{p_id:quizId||null,p_title:quiz.title.trim()||'Névtelen kvíz',p_description:quiz.description,p_cover:quiz.cover,p_questions:quiz.questions});
+  const r=await QC.rpc('save_quiz',{p_id:quizId||null,p_title:quiz.title.trim()||'Névtelen kvíz',p_description:quiz.description,p_cover:quiz.cover,p_questions:quiz.questions,p_category:quiz.category});
   dirty=false;
   if(!quizId){quizId=r.id;history.replaceState(null,'','kvizkeszito?id='+quizId);}
 }
@@ -218,12 +222,14 @@ function showResult(r){
     <div style="font-size:3rem">${ok?'🎉':r.kind==='error'?'⚠️':'✋'}</div>
     <h2 class="stit" style="font-size:2rem">${ok?'A kvízed publikus!':r.kind==='error'?'Az ellenőrzés nem sikerült':'Az AI nem fogadta el a kvízt'}</h2>
     <p style="color:var(--text-muted)">${QH.esc(r.message)}</p>
+    ${r.category?`<p style="color:var(--text-muted);margin-top:0.6rem">A kvízt a jobban illő <strong>${QH.esc(r.category)}</strong> kategóriába tettük.</p>`:''}
     <div style="text-align:left;max-width:520px;margin:0 auto">${QC.issuesHtml(r.issues)}</div>
-    <div class="ra">${ok?`<a class="btn-p" href="kozossegi-kviz?id=${quizId}">Megnézem</a><a class="btn-o" href="kvizkeszito">Új kvíz készítése</a>`
+    <div class="ra">${ok?`<a class="btn-p" href="kozossegi-kviz?id=${quizId}">Megnézem</a><button class="btn-o" id="shr">↗️ Megosztás</button><a class="btn-o" href="kvizkeszito">Új kvíz készítése</a>`
       :`<button class="btn-p" id="fix">Kijavítom</button>`}</div>
     ${ok?'':`<div style="max-width:520px;margin:1.8rem auto 0;padding-top:1.4rem;border-top:1px solid var(--border)">
       <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem">Szerinted tévedés történt? Küldj fellebbezést, és egy ember nézi át a kvízedet!</p>${QC.appealForm(quizId)}</div>`}</div>`;
   $('result').style.display='';
+  const sh=$('shr');if(sh)sh.onclick=()=>QC.share({id:quizId,title:quiz.title});
   const f=$('fix');if(f)f.onclick=()=>{$('result').style.display='none';ed.style.display='';showIssues(r.issues||[]);};
   const ap=$('result').querySelector('[data-appeal]');
   if(ap)ap.onsubmit=async e=>{
@@ -248,12 +254,13 @@ function showResult(r){
       $('msg').innerHTML=`${data?'Ez a kvíz most nem szerkeszthető.':'Ez a kvíz nem található.'}<br><a class="btn-p" href="kozossegi#sajat">Saját kvízeim</a>`;
       $('msg').style.display='';return;
     }
-    quiz={title:data.title,description:data.description,cover:data.cover,questions:data.questions.length?data.questions:[blankQ()]};
+    quiz={title:data.title,description:data.description,category:data.category,cover:data.cover,questions:data.questions.length?data.questions:[blankQ()]};
     const rev=data.quiz_reviews.sort((a,b)=>b.id-a.id)[0];
     if(data.status==='rejected'&&rev)$('last-review').innerHTML=`<div class="rev-box bad" style="margin:0 0 1.2rem">${QH.esc(rev.message)}${QC.issuesHtml(rev.issues)}</div>`;
     urls=await QC.signedUrls([quiz.cover,...quiz.questions.map(q=>q.img)]);
   }
-  $('title').value=quiz.title;$('desc').value=quiz.description;
+  $('cat').insertAdjacentHTML('beforeend',Object.entries(QC.CATS).map(([id,c])=>`<option value="${id}">${c[0]} ${c[1]}</option>`).join(''));
+  $('cat').value=quiz.category||'';$('title').value=quiz.title;$('desc').value=quiz.description;
   render();ed.style.display='';
 })();
 </script>
